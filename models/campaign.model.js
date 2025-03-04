@@ -1,14 +1,11 @@
 const mongoose = require('mongoose');
 
 const campaignSchema = new mongoose.Schema({
- 
- user_id: {
+  user_id: {
     type: String,
     required: true,
     trim: true
-
- },
- 
+  },
   campaign_id: {
     type: String,
     required: true,
@@ -23,7 +20,6 @@ const campaignSchema = new mongoose.Schema({
     required: true,
     enum: ['Display', 'Search', 'Video', 'Shopping']
   },
-  
   impressions: {
     type: Number,
     required: true
@@ -31,23 +27,17 @@ const campaignSchema = new mongoose.Schema({
   clicks: {
     type: Number,
     required: true
-    
-
-    
   },
   ctr: {
     type: Number,
     required: true
-    
   },
   cost_micros: {
     type: Number,
     required: true
-   
   }
 }, {
   timestamps: true
-  
 });
 
 const Campaign = mongoose.model('Campaign', campaignSchema);
