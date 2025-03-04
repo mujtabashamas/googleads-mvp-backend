@@ -63,7 +63,7 @@ app.use(
   })
 );
 
-app.use("/auth", userRouter);
+app.use("/api/auth", userRouter);
 
 // Basic route
 app.get("/", (req, res) => {
