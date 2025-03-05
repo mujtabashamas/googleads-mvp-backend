@@ -39,6 +39,15 @@ const UserSchema = new mongoose.Schema({
   changePassword: {
     type: String
   },
+
+  customerId: [
+    {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Customer"
+
+    }
+  ],
+
   googleAccountIds: [
     {
       type: mongoose.Schema.Types.ObjectId,

@@ -11,8 +11,7 @@ const passportConfig = require('./config/passport');
 const cors = require('cors');
 
 const userRouter = require("./routes/user");
-
-
+const customerRouter = require("./routes/customer.route");
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const app = express(); // Create the Express app first
@@ -64,7 +63,7 @@ app.use(
 );
 
 app.use("/api/auth", userRouter);
-
+app.use("/customers", customerRouter);
 // Basic route
 app.get("/", (req, res) => {
   res.send("Hello World");

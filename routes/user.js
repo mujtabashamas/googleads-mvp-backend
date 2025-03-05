@@ -10,6 +10,7 @@ const {
   changePassword
 } = require('../controller/user.controller');
 const authorize = require('../middlewares/authorization');
+
 const passport = require('passport');
 const CONFIG = require('../config');
 
@@ -22,6 +23,7 @@ router.post('/reset-password', resetPassword);
 router.put('/profile', authorize, updateUserProfile);
 router.get('/me', authorize, checkToken);
 router.post('/change-password', authorize, changePassword);
+
 
 router.get('/google', (req, res, next) => {
   const userId = req.query.userId || 'defaultUserId'; // Get userId from query or use default
