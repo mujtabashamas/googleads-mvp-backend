@@ -80,40 +80,175 @@ const attachCustomerPaymentMethod = async (paymentMethod) => {
   try {
     const customerId = paymentMethod.customer;
 
-    console.log("Payment method stored successfully for customer:", customerId);
+    // 1: Find Stripe customer from the model
+    const stripeCustomer = await stripeCustomerModel.findOne({ customerId });
+    if (!stripeCustomer) {
+      console.error("Stripe customer not found in the database.");
+      return false;
+    }
+
+    // 2: Find user from the user model
+    const user = await userModel.findById(stripeCustomer.userId);
+    if (!user) {
+      console.error("User not found in the database.");
+      return false;
+    }
+
+    // 3: Update stripe payment model with updateMany query, setting `current` to false for the default customer
+    await stripePaymentMethodModel.updateMany(
+      { customerId: stripeCustomer.customerId },
+      { $set: { current: true } }
+    );
+
+    // 4: Check if stripe payment method already exists
+    let paymentMethodExist = await stripePaymentMethodModel.findOne({
+      paymentMethodId: paymentMethod.id,
+    });
+
+    if (!paymentMethodExist) {
+      // If it doesn't exist, create a new payment method record
+      paymentMethodExist = await stripePaymentMethodModel.create({
+        paymentMethodId: paymentMethod.id,
+        paymentMethodData: paymentMethod,
+        current: false, // Mark as the default
+        customerId: stripeCustomer.customerId,
+        userId: user._id,
+      });
+    } else {
+      // If it exists, update the existing record
+      await stripePaymentMethodModel.updateOne(
+        { paymentMethodId: paymentMethod.id },
+        { $set: { current: true } }
+      );
+    }
+
+    // 5: Using Stripe library, update the default payment method
+    await stripe.customers.update(customerId, {
+      invoice_settings: { default_payment_method: paymentMethod.id },
+    });
+
+    // 6: In the Stripe model, update the default payment method ID for the customer
+    await stripeCustomerModel.updateOne(
+      { customerId },
+      { $set: { defaultPaymentMethodId: paymentMethod.id } }
+    );
+
+    console.log("Payment method stored and set as default for customer:", customerId);
     return true;
   } catch (error) {
-    console.error("Error storing payment method:", error);
+    console.error("Error storing and updating payment method:", error);
     return false;
   }
 };
+
+
+
+
+
 
 const detachCustomerPaymentMethod = async (paymentMethod) => {
   try {
     const customerId = paymentMethod.customer;
-    if (customerId) {
 
+    // 1: Find customer in Stripe payment method model
+    const existingPaymentMethod = await stripePaymentMethodModel.findOne({
+      paymentMethodId: paymentMethod.id,
+      customerId: customerId,
+    });
+
+    if (!existingPaymentMethod) {
+      console.error("Payment method not found in the database.");
+      return false;
     }
 
-    console.log(
-      "Payment method removed successfully for customer:",
-      customerId
+    // 2: Delete the payment method record from the payment method model
+    await stripePaymentMethodModel.deleteOne({
+      paymentMethodId: paymentMethod.id,
+    });
+
+    // 3: Retrieve updated payment methods from Stripe (get the list of payment methods)
+    const paymentMethods = await stripe.paymentMethods.list({
+      customer: customerId,
+      type: "card", // Can be adjusted based on the payment method type
+    });
+
+    let newDefaultPaymentMethod = null;
+
+
+
+    // 4: Update Stripe customer with the new default payment method
+    await stripe.customers.update(customerId, {
+      invoice_settings: { default_payment_method: newDefaultPaymentMethod },
+    });
+
+    // Also update in the database
+    await stripeCustomerModel.updateOne(
+      { customerId },
+      { $set: { defaultPaymentMethodId: newDefaultPaymentMethod } }
     );
+  } 
+  else {
+  // If no payment methods are left, remove the default payment method in Stripe
+  await stripe.customers.update(customerId, {
+    invoice_settings: { default_payment_method: null },
+  });
+
+  // Update in the database as well
+  await stripeCustomerModel.updateOne(
+    { customerId },
+    { $unset: { defaultPaymentMethodId: "" } } // Removes the field
+  );
+}
+
+console.log(
+  "Payment method removed successfully for customer:",
+  customerId
+);
+return true;
+} catch (error) {
+  console.error("Error removing payment method:", error);
+  return false;
+}
+};
+
+
+
+const manageInvoiceRecord = async (invoice) => {
+  try {
+    if (!invoice || !invoice.customer) {
+      console.error("Invalid invoice data.");
+      return false;
+    }
+
+    const customerId = invoice.customer;
+
+    // 1: Find existing invoice record linked to the customer in stripeInvoiceModel
+    let existingInvoice = await stripeInvoiceModel.findOne({ customerId });
+
+    if (!existingInvoice) {
+      // If no invoice record exists, create a new one
+      existingInvoice = await stripeInvoiceModel.create({
+        customerId: customerId,
+        invoiceId: invoiceId,
+        stripeCustomerId
+      });
+    } else {
+      // If an invoice record exists, update it by appending the new invoice
+      await stripeInvoiceModel.updateOne(
+        { customerId },
+        { stripeCustomerId },
+        { invoice: id }
+      );
+    }
+
+    console.log("Invoice record managed successfully for customer:", customerId);
     return true;
   } catch (error) {
-    console.error("Error removing payment method:", error);
+    console.error("Error managing invoice record:", error);
     return false;
   }
 };
 
-const manageInvoiceRecord = async (invoice) => {
-  if (invoice) {
-    const customerId = invoice.customer;
-
-  }
-
-  return true;
-};
 
 const manageSubscriptionRecord = async (subscription) => {
   if (subscription) {
