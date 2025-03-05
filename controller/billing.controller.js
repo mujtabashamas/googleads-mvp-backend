@@ -1,113 +1,9 @@
-
-
-
-const packages = [
-  {
-    "name": "start",
-    "description": "Perfect for individuals looking to explore our tools.",
-    "price": 0,
-    "tenure": "monthly",
-    "features": [
-      "1 Google Ads Account",
-      "Max. 15 Placements (Month)",
-      "Placement Categorisation",
-      "Placement Score",
-      "Automated Exclusions"
-    ],
-    "price_id": "price_REDACTED",
-    "product_id": "prod_REDACTED"
-  },
-  {
-    "name": "start",
-    "description": "Perfect for individuals looking to explore our tools.",
-    "price": 0,
-    "tenure": "yearly",
-    "features": [
-      "1 Google Ads Account",
-      "Max. 15 Placements (Month)",
-      "Placement Categorisation",
-      "Placement Score",
-      "Automated Exclusions"
-    ],
-    "price_id": "price_start_yearly",
-    "product_id": "price_REDACTED"
-  },
-  {
-    "name": "pro",
-    "description": "Ideal for small businesses or freelancers looking for more features.",
-    "price": 49,
-    "tenure": "monthly",
-    "features": [
-      "1 Google Ads Account",
-      "Unlimited Placements",
-      "Placement Categorisation",
-      "Placement Score",
-      "Automated Exclusions"
-    ],
-    "price_id": "price_REDACTED",
-    "product_id": "prod_REDACTED"
-  },
-  {
-    "name": "pro",
-    "description": "Ideal for small businesses or freelancers looking for more features.",
-    "price": 499,
-    "tenure": "yearly",
-    "features": [
-      "1 Google Ads Account",
-      "Unlimited Placements",
-      "Placement Categorisation",
-      "Placement Score",
-      "Automated Exclusions"
-    ],
-    "price_id": "price_REDACTED",
-    "product_id": "prod_REDACTED"
-  },
-  {
-    "name": "elite",
-    "description": "For Agencies managing multiple Google Ads Accounts.",
-    "price": 99,
-    "tenure": "monthly",
-    "features": [
-      "Unlimited Accounts",
-      "Unlimited Placements",
-      "Placement Categorisation",
-      "Placement Score",
-      "Automated Exclusions"
-    ],
-    "price_id": "price_REDACTED",
-    "product_id": "prod_REDACTED"
-  },
-  {
-    "name": "elite",
-    "description": "For Agencies managing multiple Google Ads Accounts.",
-    "price": 999,
-    "tenure": "yearly",
-    "features": [
-      "Unlimited Accounts",
-      "Unlimited Placements",
-      "Placement Categorisation",
-      "Placement Score",
-      "Automated Exclusions"
-    ],
-    "price_id": "price_REDACTED",
-    "product_id": "prod_REDACTED"
-  }
-];
-
 const userModel = require('../models/user.model');
 const stripeCustomerModel = require('../models/customer.model');
 
-
-require('dotenv').config();
-const stripe = require('stripe')(process.env.STRIPE_SECRET_KEY);
-const CONSTANTS = require('../config');
-
-
-
-
-
-
-
+const CONFIG = require('../config');
+const packages = require('../config/packages.json');
+const stripe = require('stripe')(CONFIG.STRIPE_SECRET_KEY);
 
 const createCheckoutSession = async (req, res) => {
   const { priceId } = req.body;
@@ -135,18 +31,15 @@ const createCheckoutSession = async (req, res) => {
       const customer = await stripe.customers.create({
         email: user.email,
         name: `${user.firstName} ${user.lastName}`,
-        // Remove address and phone as they're not in the schema
       });
 
       stripeCustomer = await stripeCustomerModel.create({
         customerId: customer.id,
         customerData: customer,
         userId: user._id
-        // Remove email as it's not in the schema
       });
 
-      // Update user's customer reference
-      user.customerId.push(stripeCustomer._id);
+      user.customerId = stripeCustomer._id;
       await user.save();
     }
 
@@ -159,8 +52,8 @@ const createCheckoutSession = async (req, res) => {
         price: priceId,
         quantity: 1,
       }],
-      success_url: `${CONSTANTS.APP_URL}/success`,
-      cancel_url: `${CONSTANTS.APP_URL}/cancel`,
+      success_url: `${CONFIG.APP_URL}/success`,
+      cancel_url: `${CONFIG.APP_URL}/cancel`,
       metadata: {
         userId: user._id.toString(),
         productId: selectedPackage.product_id,
@@ -202,5 +95,5 @@ const getPackages = async (req, res) => {
 // Update the exports
 module.exports = {
   createCheckoutSession,
-  getPackages  // Add this export
+  getPackages
 };

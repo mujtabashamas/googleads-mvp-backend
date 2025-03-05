@@ -1,0 +1,92 @@
+[
+  {
+    "name": "start",
+    "description": "Perfect for individuals looking to explore our tools.",
+    "price": 0,
+    "tenure": "monthly",
+    "features": [
+      "1 Google Ads Account",
+      "Max. 15 Placements (Month)",
+      "Placement Categorisation",
+      "Placement Score",
+      "Automated Exclusions"
+    ],
+    "price_id": "price_REDACTED",
+    "product_id": "prod_REDACTED"
+  },
+  {
+    "name": "start",
+    "description": "Perfect for individuals looking to explore our tools.",
+    "price": 0,
+    "tenure": "yearly",
+    "features": [
+      "1 Google Ads Account",
+      "Max. 15 Placements (Month)",
+      "Placement Categorisation",
+      "Placement Score",
+      "Automated Exclusions"
+    ],
+    "price_id": "price_start_yearly",
+    "product_id": "price_REDACTED"
+  },
+  {
+    "name": "pro",
+    "description": "Ideal for small businesses or freelancers looking for more features.",
+    "price": 49,
+    "tenure": "monthly",
+    "features": [
+      "1 Google Ads Account",
+      "Unlimited Placements",
+      "Placement Categorisation",
+      "Placement Score",
+      "Automated Exclusions"
+    ],
+    "price_id": "price_REDACTED",
+    "product_id": "prod_REDACTED"
+  },
+  {
+    "name": "pro",
+    "description": "Ideal for small businesses or freelancers looking for more features.",
+    "price": 499,
+    "tenure": "yearly",
+    "features": [
+      "1 Google Ads Account",
+      "Unlimited Placements",
+      "Placement Categorisation",
+      "Placement Score",
+      "Automated Exclusions"
+    ],
+    "price_id": "price_REDACTED",
+    "product_id": "prod_REDACTED"
+  },
+  {
+    "name": "elite",
+    "description": "For Agencies managing multiple Google Ads Accounts.",
+    "price": 99,
+    "tenure": "monthly",
+    "features": [
+      "Unlimited Accounts",
+      "Unlimited Placements",
+      "Placement Categorisation",
+      "Placement Score",
+      "Automated Exclusions"
+    ],
+    "price_id": "price_REDACTED",
+    "product_id": "prod_REDACTED"
+  },
+  {
+    "name": "elite",
+    "description": "For Agencies managing multiple Google Ads Accounts.",
+    "price": 999,
+    "tenure": "yearly",
+    "features": [
+      "Unlimited Accounts",
+      "Unlimited Placements",
+      "Placement Categorisation",
+      "Placement Score",
+      "Automated Exclusions"
+    ],
+    "price_id": "price_REDACTED",
+    "product_id": "prod_REDACTED"
+  }
+]

@@ -14,6 +14,10 @@ const APP_NAME = process.env.APP_NAME;
 const APP_LOGO = process.env.APP_LOGO;
 const APP_URL = process.env.APP_URL;
 
+const STRIPE_PUBLIC_KEY = process.env.STRIPE_PUBLIC_KEY;
+const STRIPE_SECRET_KEY = process.env.STRIPE_SECRET_KEY;
+const STRIPE_WEBHOOK_SECRET = process.env.STRIPE_WEBHOOK_SECRET;
+
 module.exports = {
   MONGO_URI,
   JWT_SECRET,
@@ -23,6 +27,9 @@ module.exports = {
   GOOGLE_CALLBACK_URL,
   APP_NAME,
   APP_LOGO,
-  APP_URL
+  APP_URL,
+  STRIPE_PUBLIC_KEY,
+  STRIPE_SECRET_KEY,
+  STRIPE_WEBHOOK_SECRET
 };
 

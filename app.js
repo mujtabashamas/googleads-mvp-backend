@@ -11,8 +11,10 @@ const passportConfig = require('./config/passport');
 const cors = require('cors');
 
 const userRouter = require("./routes/user");
-const customerRouter = require("./routes/customer.route");
+const billingRouter = require("./routes/billing");
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+const { handleStripeWebhook } = require('./controller/webhook.controller');
 
 const app = express(); // Create the Express app first
 
@@ -37,6 +39,8 @@ let mongoConnected = false;
     }
   }
 })();
+
+app.post('/api/billing/webhook', express.raw({ type: 'application/json' }), handleStripeWebhook);
 
 // Middleware Setup
 app.use(morgan("dev"));
@@ -63,7 +67,7 @@ app.use(
 );
 
 app.use("/api/auth", userRouter);
-app.use("/customers", customerRouter);
+app.use("/api/billing", billingRouter);
 // Basic route
 app.get("/", (req, res) => {
   res.send("Hello World");
