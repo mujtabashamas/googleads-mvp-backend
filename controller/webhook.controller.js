@@ -80,54 +80,48 @@ const attachCustomerPaymentMethod = async (paymentMethod) => {
   try {
     const customerId = paymentMethod.customer;
 
-    // 1: Find Stripe customer from the model
     const stripeCustomer = await stripeCustomerModel.findOne({ customerId });
     if (!stripeCustomer) {
       console.error("Stripe customer not found in the database.");
       return false;
     }
 
-    // 2: Find user from the user model
     const user = await userModel.findById(stripeCustomer.userId);
     if (!user) {
       console.error("User not found in the database.");
       return false;
     }
 
-    // 3: Update stripe payment model with updateMany query, setting `current` to false for the default customer
     await stripePaymentMethodModel.updateMany(
-      { customerId: stripeCustomer.customerId },
-      { $set: { current: true } }
+      { customerId },
+      { $set: { current: false } }
     );
 
-    // 4: Check if stripe payment method already exists
+    // Critical Fix: Check paymentMethodId AND customerId
     let paymentMethodExist = await stripePaymentMethodModel.findOne({
       paymentMethodId: paymentMethod.id,
+      customerId: customerId,
     });
 
     if (!paymentMethodExist) {
-      // If it doesn't exist, create a new payment method record
       paymentMethodExist = await stripePaymentMethodModel.create({
         paymentMethodId: paymentMethod.id,
         paymentMethodData: paymentMethod,
-        current: false, // Mark as the default
-        customerId: stripeCustomer.customerId,
+        current: true,
+        customerId: customerId,
         userId: user._id,
       });
     } else {
-      // If it exists, update the existing record
       await stripePaymentMethodModel.updateOne(
-        { paymentMethodId: paymentMethod.id },
+        { paymentMethodId: paymentMethod.id, customerId: customerId }, // Ensure correct customer
         { $set: { current: true } }
       );
     }
 
-    // 5: Using Stripe library, update the default payment method
     await stripe.customers.update(customerId, {
       invoice_settings: { default_payment_method: paymentMethod.id },
     });
 
-    // 6: In the Stripe model, update the default payment method ID for the customer
     await stripeCustomerModel.updateOne(
       { customerId },
       { $set: { defaultPaymentMethodId: paymentMethod.id } }
@@ -144,101 +138,114 @@ const attachCustomerPaymentMethod = async (paymentMethod) => {
 
 
 
-
-
 const detachCustomerPaymentMethod = async (paymentMethod) => {
   try {
+    // Step 1: Extract customer ID from payment method
     const customerId = paymentMethod.customer;
 
-    // 1: Find customer in Stripe payment method model
+    // Step 2: Find payment method in database
     const existingPaymentMethod = await stripePaymentMethodModel.findOne({
       paymentMethodId: paymentMethod.id,
       customerId: customerId,
     });
-
     if (!existingPaymentMethod) {
-      console.error("Payment method not found in the database.");
+      console.error("Payment method not found in database");
       return false;
     }
 
-    // 2: Delete the payment method record from the payment method model
+    // NEW CRUCIAL STEP: Detach payment method from Stripe customer
+    await stripe.paymentMethods.detach(paymentMethod.id);
+
+    // Step 3: Delete from database (with customerId for safety)
     await stripePaymentMethodModel.deleteOne({
       paymentMethodId: paymentMethod.id,
+      customerId: customerId // Added for safety
     });
 
-    // 3: Retrieve updated payment methods from Stripe (get the list of payment methods)
+    // Step 4: Retrieve updated payment methods from Stripe
     const paymentMethods = await stripe.paymentMethods.list({
       customer: customerId,
-      type: "card", // Can be adjusted based on the payment method type
+      type: "card",
     });
 
+    // Step 5: Determine new default
     let newDefaultPaymentMethod = null;
+    if (paymentMethods.data.length > 0) {
+      // Optional: Sort by most recent or preferred order
+      newDefaultPaymentMethod = paymentMethods.data[0].id;
+    }
 
-
-
-    // 4: Update Stripe customer with the new default payment method
+    // Step 6: Update Stripe customer
     await stripe.customers.update(customerId, {
-      invoice_settings: { default_payment_method: newDefaultPaymentMethod },
+      invoice_settings: {
+        default_payment_method: newDefaultPaymentMethod
+      }
     });
 
-    // Also update in the database
+    // Step 7: Update local customer record
+    const updateOperation = newDefaultPaymentMethod
+      ? { $set: { defaultPaymentMethodId: newDefaultPaymentMethod } }
+      : { $unset: { defaultPaymentMethodId: "" } };
+
     await stripeCustomerModel.updateOne(
       { customerId },
-      { $set: { defaultPaymentMethodId: newDefaultPaymentMethod } }
+      updateOperation
     );
-  } 
-  else {
-  // If no payment methods are left, remove the default payment method in Stripe
-  await stripe.customers.update(customerId, {
-    invoice_settings: { default_payment_method: null },
-  });
 
-  // Update in the database as well
-  await stripeCustomerModel.updateOne(
-    { customerId },
-    { $unset: { defaultPaymentMethodId: "" } } // Removes the field
-  );
-}
-
-console.log(
-  "Payment method removed successfully for customer:",
-  customerId
-);
-return true;
-} catch (error) {
-  console.error("Error removing payment method:", error);
-  return false;
-}
+    console.log("Payment method removed successfully for:", customerId);
+    return true;
+  } catch (error) {
+    console.error("Error removing payment method:", error);
+    return false;
+  }
 };
 
 
 
 const manageInvoiceRecord = async (invoice) => {
   try {
-    if (!invoice || !invoice.customer) {
+    // Step 1: Validate the input invoice
+    if (!invoice?.customer) {
       console.error("Invalid invoice data.");
       return false;
     }
 
     const customerId = invoice.customer;
+    const invoiceId = invoice.id;
 
-    // 1: Find existing invoice record linked to the customer in stripeInvoiceModel
-    let existingInvoice = await stripeInvoiceModel.findOne({ customerId });
+    // Step 2: Try to update existing invoice
+    const updateResult = await stripeInvoiceModel.updateOne(
+      { customerId, "invoices.id": invoiceId },
+      { $set: { "invoices.$": invoice } }
+    );
 
-    if (!existingInvoice) {
-      // If no invoice record exists, create a new one
-      existingInvoice = await stripeInvoiceModel.create({
-        customerId: customerId,
-        invoiceId: invoiceId,
-        stripeCustomerId
-      });
+    // Step 3: Handle missing invoice cases
+    if (updateResult.matchedCount === 0) {
+      // Invoice not found - try to push or create document
+      try {
+        const pushResult = await stripeInvoiceModel.updateOne(
+          { customerId },
+          { $push: { invoices: invoice } },
+          { upsert: true }
+        );
+
+        console.log(pushResult.upsertedId
+          ? `Created new invoice record for customer ${customerId}`
+          : `Appended new invoice for customer ${customerId}`);
+      } catch (pushError) {
+        if (pushError.code === 11000) { // Duplicate key error
+          // Retry the update operation if invoice was added by another process
+          await stripeInvoiceModel.updateOne(
+            { customerId, "invoices.id": invoiceId },
+            { $set: { "invoices.$": invoice } }
+          );
+          console.log(`Updated invoice ${invoiceId} after retry`);
+        } else {
+          throw pushError;
+        }
+      }
     } else {
-      // If an invoice record exists, update it by appending the new invoice
-      await stripeInvoiceModel.updateOne(
-        { customerId },
-        { stripeCustomerId },
-        { invoice: id }
-      );
+      console.log(`Updated invoice ${invoiceId} for customer ${customerId}`);
     }
 
     console.log("Invoice record managed successfully for customer:", customerId);
@@ -248,7 +255,6 @@ const manageInvoiceRecord = async (invoice) => {
     return false;
   }
 };
-
 
 const manageSubscriptionRecord = async (subscription) => {
   if (subscription) {
