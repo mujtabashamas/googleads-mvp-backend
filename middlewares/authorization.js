@@ -1,54 +1,28 @@
-"use strict";
+const jwt = require('jsonwebtoken');
+const APIError = require("../utils/APIError");
+const CONFIG = require('../config');
+const userModel = require('../models/user.model');
 
-// const User = require('../models/user.model');
-const passport = require("passport");
-const bluebird = require("bluebird");
-
-// handleJWT with roles
-const handleJWT = (req, res, next) => async (err, user, info) => {
-  const error = err || info;
-  const logIn = bluebird.promisify(req.logIn);
+const authenticate = async (req, res, next) => {
+  const token = req.cookies.auth_token;
+  if (!token) {
+    return res.status(401).json({ message: 'No token provided', data: null, error: true });
+  }
 
   try {
-    // Check authorization header first
-    if (!req.headers.authorization || !req.headers.authorization.startsWith('Bearer ')) {
-      return res.status(401).json({ message: "Unauthorized - Invalid token format" });
+    const decoded = jwt.verify(token, CONFIG.JWT_SECRET); // Verify the token
+    const user = await userModel.findById(decoded.user._id); // Find the user by ID
+
+    if (!user) {
+      return res.status(401).json({ message: 'User not found', data: null, error: true });
     }
 
-    // Extract token
-    const token = req.headers.authorization.split(' ')[1];
-    if (!token) {
-      return res.status(401).json({ message: "Unauthorized - No token provided" });
-    }
-
-    console.log('Decoded user from token:', user);
-
-    if (error || !user) {
-      return res.status(401).json({
-        message: "Unauthorized - Invalid token",
-        details: error?.message || 'Token validation failed'
-      });
-    }
-
-    await logIn(user, { session: false });
-
-    req.user = user;
-    req.token = token;
-    return next();
-  } catch (e) {
-    console.error('Authorization error:', e);
-    return res.status(401).json({
-      message: "Unauthorized - Authentication failed",
-      details: e.message
-    });
+    req.user = user; // Attach user to request object
+    next(); // Proceed to the next middleware or route handler
+  } catch (error) {
+    console.error('Token verification error:', error);
+    return res.status(401).json({ message: 'Invalid token', data: null, error: true });
   }
 };
 
-const authorize = (req, res, next) =>
-  passport.authenticate('jwt', { session: false }, handleJWT(req, res, next))(
-    req,
-    res,
-    next
-  );
-
-module.exports = authorize;
+module.exports = authenticate;

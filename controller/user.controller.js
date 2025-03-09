@@ -37,6 +37,15 @@ const registerUser = async (req, res) => {
     const token = jwt.sign({ id: newUser._id }, CONFIG.JWT_SECRET, { expiresIn: CONFIG.JWT_EXPIRATION });
     const tokenExpiry = new Date(Date.now() + parseInt(CONFIG.JWT_EXPIRATION) * 1000);
 
+    res.cookie('auth_token', token, {
+      // domain: "example.com",
+      httpOnly: true,
+      secure: true,
+      sameSite: 'lax',
+      path: '/',
+      maxAge: 60 * 60 * 24 * 7,
+    });
+
     return res.status(201).json({
       message: 'User registered successfully',
       data: { user: getUserResponse(newUser), token, tokenExpiry },
@@ -67,6 +76,15 @@ const loginUser = async (req, res) => {
 
     user.lastLogin = new Date();
     await user.save();
+
+    res.cookie('auth_token', token, {
+      // domain: "example.com",
+      httpOnly: true,
+      secure: true,
+      sameSite: 'lax',
+      path: '/',
+      maxAge: 60 * 60 * 24 * 7,
+    });
 
     return res.status(200).json({
       message: 'Login successful',

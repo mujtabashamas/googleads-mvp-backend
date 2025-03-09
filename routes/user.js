@@ -25,45 +25,45 @@ router.get('/me', authorize, checkToken);
 router.post('/change-password', authorize, changePassword);
 
 
-router.get('/google', (req, res, next) => {
-  const userId = req.query.userId || 'defaultUserId'; // Get userId from query or use default
-  passport.authenticate('google', {
-    scope: [
-      'email',
-      'profile',
-      'https://www.googleapis.com/auth/youtube',
-      'https://www.googleapis.com/auth/youtube.readonly',
-      'https://www.googleapis.com/auth/youtubepartner',
-      'https://www.googleapis.com/auth/yt-analytics-monetary.readonly',
-      'https://www.googleapis.com/auth/yt-analytics.readonly',
-      'https://www.googleapis.com/auth/youtube.channel-memberships.creator',
-      'https://www.googleapis.com/auth/youtube.force-ssl',
-      'https://www.googleapis.com/auth/youtube.upload',
-      'https://www.googleapis.com/auth/youtubepartner-channel-audit',
-      'https://www.googleapis.com/auth/adwords',
-      'https://www.googleapis.com/auth/admob.readonly',
-      'https://www.googleapis.com/auth/admob.report'
-    ],
-    accessType: 'offline',  // Request a refresh token
-    prompt: 'consent',
-    state: userId // Pass userId in the state parameter
-  })(req, res, next);
-});
+// router.get('/google', (req, res, next) => {
+//   const userId = req.query.userId || 'defaultUserId'; // Get userId from query or use default
+//   passport.authenticate('google', {
+//     scope: [
+//       'email',
+//       'profile',
+//       'https://www.googleapis.com/auth/youtube',
+//       'https://www.googleapis.com/auth/youtube.readonly',
+//       'https://www.googleapis.com/auth/youtubepartner',
+//       'https://www.googleapis.com/auth/yt-analytics-monetary.readonly',
+//       'https://www.googleapis.com/auth/yt-analytics.readonly',
+//       'https://www.googleapis.com/auth/youtube.channel-memberships.creator',
+//       'https://www.googleapis.com/auth/youtube.force-ssl',
+//       'https://www.googleapis.com/auth/youtube.upload',
+//       'https://www.googleapis.com/auth/youtubepartner-channel-audit',
+//       'https://www.googleapis.com/auth/adwords',
+//       'https://www.googleapis.com/auth/admob.readonly',
+//       'https://www.googleapis.com/auth/admob.report'
+//     ],
+//     accessType: 'offline',  // Request a refresh token
+//     prompt: 'consent',
+//     state: userId // Pass userId in the state parameter
+//   })(req, res, next);
+// });
 
 
-router.get('/google/callback',
-  passport.authenticate('google', {
-    failureRedirect: `${CONFIG.APP_URL}`,
-  }),
-  (req, res) => {
-    const googleAccount = req.user;
-    console.log(googleAccount);
-    if (googleAccount) {
-      return res.redirect(`${CONFIG.APP_URL}`);
-    } else {
-      return res.redirect(`${CONFIG.APP_URL}`);
-    }
-  }
-);
+// router.get('/google/callback',
+//   passport.authenticate('google', {
+//     failureRedirect: `${CONFIG.APP_URL}`,
+//   }),
+//   (req, res) => {
+//     const googleAccount = req.user;
+//     console.log(googleAccount);
+//     if (googleAccount) {
+//       return res.redirect(`${CONFIG.APP_URL}`);
+//     } else {
+//       return res.redirect(`${CONFIG.APP_URL}`);
+//     }
+//   }
+// );
 
 module.exports = router;
