@@ -1,5 +1,4 @@
 const jwt = require('jsonwebtoken');
-const APIError = require("../utils/APIError");
 const CONFIG = require('../config');
 const userModel = require('../models/user.model');
 
