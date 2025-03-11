@@ -34,7 +34,7 @@ const registerUser = async (req, res) => {
       password: hashedPassword,
     });
 
-    const token = jwt.sign({ id: newUser._id }, CONFIG.JWT_SECRET, { expiresIn: CONFIG.JWT_EXPIRATION });
+    const token = jwt.sign({ user: { id: newUser._id } }, CONFIG.JWT_SECRET, { expiresIn: CONFIG.JWT_EXPIRATION });
     const tokenExpiry = new Date(Date.now() + parseInt(CONFIG.JWT_EXPIRATION) * 1000);
 
     res.cookie('auth_token', token, {
@@ -71,7 +71,7 @@ const loginUser = async (req, res) => {
     const isMatch = await bcrypt.compare(password, user.password);
     if (!isMatch) return res.status(400).json({ message: 'Invalid credentials', data: null, error: 'Invalid credentials' });
 
-    const token = jwt.sign({ id: user._id }, CONFIG.JWT_SECRET, { expiresIn: CONFIG.JWT_EXPIRATION });
+    const token = jwt.sign({ user: { id: user._id } }, CONFIG.JWT_SECRET, { expiresIn: CONFIG.JWT_EXPIRATION });
     const tokenExpiry = new Date(Date.now() + parseInt(CONFIG.JWT_EXPIRATION) * 1000);
 
     user.lastLogin = new Date();
