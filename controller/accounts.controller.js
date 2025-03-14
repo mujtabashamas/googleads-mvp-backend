@@ -1,4 +1,4 @@
-const CONFIG = require('../config/config');
+const CONFIG = require('../config');
 const axios = require('axios');
 const googleAccountModel = require('../models/googleAccount.model');
 const userModel = require('../models/user.model');
