@@ -25,6 +25,7 @@ const getUserGoogleAccounts = async (req, res) => {
       error: null
     });
   } catch (error) {
+    console.log(error);
     return res.status(500).json({
       message: "Error fetching google accounts",
       error: error.message,

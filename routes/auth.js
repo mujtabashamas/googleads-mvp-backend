@@ -26,7 +26,7 @@ router.post('/change-password', authorize, changePassword);
 
 
 router.get('/google', (req, res, next) => {
-  const userId = req.query.userId || 'defaultUserId'; // Get userId from query or use default
+  const userId = req.query.userId; // Get userId from query or use default
   passport.authenticate('google', {
     scope: [
       'email',
