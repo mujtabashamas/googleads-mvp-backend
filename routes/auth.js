@@ -53,15 +53,15 @@ router.get('/google', (req, res, next) => {
 
 router.get('/google/callback',
   passport.authenticate('google', {
-    failureRedirect: `${CONFIG.APP_URL}`,
+    failureRedirect: `${CONFIG.APP_URL}/dashboard`,
   }),
   (req, res) => {
     const googleAccount = req.user;
     console.log(googleAccount);
     if (googleAccount) {
-      return res.redirect(`${CONFIG.APP_URL}`);
+      return res.redirect(`${CONFIG.APP_URL}/dashboard`);
     } else {
-      return res.redirect(`${CONFIG.APP_URL}`);
+      return res.redirect(`${CONFIG.APP_URL}/dashboard`);
     }
   }
 );

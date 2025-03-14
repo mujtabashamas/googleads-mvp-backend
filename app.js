@@ -106,7 +106,7 @@ app.use(
 );
 
 // Routes
-app.use('/auth', authRoute);
-app.use('/accounts', accountRoute);
+app.use('/api/auth', authRoute);
+app.use('/api/accounts', accountRoute);
 
 module.exports = app;
