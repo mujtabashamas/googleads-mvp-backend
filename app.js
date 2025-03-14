@@ -11,6 +11,7 @@ const passportConfig = require('./config/passport');
 const cors = require('cors');
 
 const authRouter = require("./routes/auth");
+const accountRouter = require("./routes/account");
 const billingRouter = require("./routes/billing");
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -68,6 +69,8 @@ app.use(
 
 app.use("/api/auth", authRouter);
 app.use("/api/billing", billingRouter);
+app.use("/api/accounts", accountRouter);
+
 // Basic route
 app.get("/", (req, res) => {
   res.send("Hello World");
