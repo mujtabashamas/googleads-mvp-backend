@@ -72,7 +72,8 @@ const loginUser = async (req, res) => {
     if (!isMatch) return res.status(400).json({ message: 'Invalid credentials', data: null, error: 'Invalid credentials' });
 
     const token = jwt.sign({ user: { id: user._id } }, CONFIG.JWT_SECRET, { expiresIn: CONFIG.JWT_EXPIRATION });
-    const tokenExpiry = new Date(Date.now() + parseInt(CONFIG.JWT_EXPIRATION) * 1000);
+    const days = parseInt(CONFIG.JWT_EXPIRATION);
+    const tokenExpiry = new Date(Date.now() + days * 24 * 60 * 60 * 1000);
 
     user.lastLogin = new Date();
     await user.save();
@@ -83,7 +84,7 @@ const loginUser = async (req, res) => {
       secure: true,
       sameSite: 'lax',
       path: '/',
-      maxAge: 60 * 60 * 24 * 7,
+      maxAge: 1000 * 60 * 60 * 24,
     });
 
     return res.status(200).json({
@@ -187,9 +188,9 @@ const resetPassword = async (req, res) => {
     const user = await User.findOne({ resetCode });
     if (!user) return res.status(404).json({ message: 'User not found', data: null, error: 'User not found' });
 
-    // if (user.resetCodeExpiry && user.resetCodeExpiry > new Date()) {
-    //   return res.status(400).json({ message: 'Reset code expired', data: null, error: 'Reset code expired' });
-    // }
+    if (user.resetCodeExpiry && user.resetCodeExpiry < new Date()) {
+      return res.status(400).json({ message: 'Reset code expired', data: null, error: 'Reset code expired' });
+    }
 
     if (password !== confirmPassword) {
       return res.status(400).json({ message: 'Passwords do not match', data: null, error: 'Passwords do not match' });

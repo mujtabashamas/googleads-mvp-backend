@@ -2,10 +2,10 @@ const CONFIG = require('../config');
 const stripe = require("stripe")(CONFIG.STRIPE_SECRET_KEY);
 
 const userModel = require("../models/user.model");
-const stripeSubscriptionModel = require("../models/subscription.model");
-const stripeCustomerModel = require("../models/customer.model");
-const stripeInvoiceModel = require("../models/invoice.model");
-const stripePaymentMethodModel = require("../models/paymentMethod.model");
+const stripeSubscriptionModel = require("../models/stripe/subscription.model");
+const stripeCustomerModel = require("../models/stripe/customer.model");
+const stripeInvoiceModel = require("../models/stripe/invoice.model");
+const stripePaymentMethodModel = require("../models/stripe/paymentMethod.model");
 
 const packages = require("../config/packages.json");
 
@@ -24,6 +24,9 @@ const handleStripeWebhook = async (req, res) => {
   }
 
   const relevantEvents = new Set([
+    "product.created",
+    "product.updated",
+    "product.deleted",
     "customer.subscription.created",
     "customer.subscription.updated",
     "customer.subscription.deleted",
@@ -32,14 +35,26 @@ const handleStripeWebhook = async (req, res) => {
     "invoice.upcoming",
     "invoice.marked_uncollectible",
     "invoice.payment_action_required",
+    "payment_intent.processing",
+    "payment_intent.succeeded",
+    "payment_intent.canceled",
+    "payment_intent.payment_failed",
     "payment_method.attached",
     "payment_method.detached",
     "checkout.session.completed",
   ]);
+  
 
   if (relevantEvents.has(event.type)) {
     try {
       switch (event.type) {
+        // case 'product.created':
+        // case 'product.updated':
+        //   await createProductRecord(event.data.object);
+        //   break;
+        // case 'product.deleted':
+        //   await deleteProductOrPrice(event.data.object);
+        //   break;
         case "customer.subscription.created":
         case "customer.subscription.updated":
         case "customer.subscription.deleted":
@@ -76,123 +91,207 @@ const handleStripeWebhook = async (req, res) => {
   return res.status(200).json({ received: true });
 };
 
+const manageSubscriptionRecord = async (subscription) => {
+  if (subscription) {
+    const customerId = subscription.customer;
+
+    let stripeCustomer = await stripeCustomerModel.findOne({ customerId });
+    if (!stripeCustomer) {
+      return false;
+    }
+
+    let stripeSubscription = await stripeSubscriptionModel.findOne({
+      subscriptionId: subscription.id,
+    });
+
+    console.log("subscription : ",subscription);
+    
+
+    if (subscription.status === "active") {
+      stripeSubscription = await stripeSubscriptionModel.findByIdAndUpdate(
+        stripeSubscription._id,
+        {
+          $set: {
+            subscriptionData: subscription,
+            status: subscription.status,
+          }
+        }
+      );
+    } else {
+      stripeSubscription = new stripeSubscriptionModel({
+        subscriptionId: subscription.id,
+        subscriptionData: subscription,
+        status: subscription.status,
+        customerId,
+        stripeCustomerId: stripeCustomer._id,
+        userId: stripeCustomer.userId,
+      });
+      stripeSubscription = await stripeSubscription.save();
+    }
+
+    if (subscription.status === "active") {
+      let user = await userModel.findById(stripeCustomer.userId);
+      if (user) {
+        let priceId = subscription.items.data[0].price.id;
+        let package = packages.find(plan => plan.price_id === priceId);
+      
+       
+        await userModel.findByIdAndUpdate(user._id, {
+          $set: {
+            isSubscribed: true,
+            subscriptionId: stripeSubscription._id,
+            package: package ? package : null,
+            customerId: stripeCustomer._id,
+          }
+        });
+
+        if (!user.isSubscribed) {
+          // let template = accountSubscriptionTemplate("Account Subscribed");
+          // await sendMail(user.email, "Account Subscribed", template);
+        }
+      }
+    }
+
+    if (subscription.status === "canceled" || subscription.status === "unpaid") {
+      let user = await userModel.findById(stripeCustomer.userId);
+      if (user) {
+        if (user.isSubscribed) {
+          // let template = accountUnsubscriptionTemplate("Account Unsubscribed");
+          // await sendMail(user.email, "Account Unsubscribed", template);
+        }
+
+        await userModel.findByIdAndUpdate(user._id, {
+          $set: {
+            isSubscribed: false,
+            subscriptionId: null,
+            package: null,
+            customerId: null,
+          }
+        });
+      }
+    }
+  }
+
+  return true;
+};
+
 const attachCustomerPaymentMethod = async (paymentMethod) => {
   try {
     const customerId = paymentMethod.customer;
 
-    const stripeCustomer = await stripeCustomerModel.findOne({ customerId });
+    let stripeCustomer = await stripeCustomerModel.findOne({ customerId });
     if (!stripeCustomer) {
-      console.error("Stripe customer not found in the database.");
       return false;
     }
 
-    const user = await userModel.findById(stripeCustomer.userId);
+    let user = await userModel.findById(stripeCustomer.userId);
     if (!user) {
-      console.error("User not found in the database.");
       return false;
     }
 
-    await stripePaymentMethodModel.updateMany(
-      { customerId },
-      { $set: { current: false } }
-    );
+    paymentMethod.name = user.firstName + " " + user.lastName;
 
-    // Critical Fix: Check paymentMethodId AND customerId
-    let paymentMethodExist = await stripePaymentMethodModel.findOne({
+    await stripePaymentMethodModel.updateMany({ userId: user._id }, { current: false });
+    let stripePaymentMethod = await stripePaymentMethodModel.findOne({
       paymentMethodId: paymentMethod.id,
-      customerId: customerId,
     });
-
-    if (!paymentMethodExist) {
-      paymentMethodExist = await stripePaymentMethodModel.create({
+    if (!stripePaymentMethod) {
+      stripePaymentMethod = new stripePaymentMethodModel({
         paymentMethodId: paymentMethod.id,
         paymentMethodData: paymentMethod,
         current: true,
-        customerId: customerId,
-        userId: user._id,
+        customerId,
+        stripeCustomerId: stripeCustomer._id,
+        userId: stripeCustomer.userId,
       });
+      stripePaymentMethod = await stripePaymentMethod.save();
     } else {
-      await stripePaymentMethodModel.updateOne(
-        { paymentMethodId: paymentMethod.id, customerId: customerId }, // Ensure correct customer
-        { $set: { current: true } }
+      stripePaymentMethod = await stripePaymentMethodModel.findByIdAndUpdate(
+        stripePaymentMethod._id,
+        {
+          $set: {
+            paymentMethodData: paymentMethod,
+            current: true,
+          }
+        }
       );
     }
 
-    await stripe.customers.update(customerId, {
+    let updatedCustomer = await stripe.customers.update(customerId, {
       invoice_settings: { default_payment_method: paymentMethod.id },
     });
 
-    await stripeCustomerModel.updateOne(
-      { customerId },
-      { $set: { defaultPaymentMethodId: paymentMethod.id } }
+    stripeCustomer = await stripeCustomerModel.findByIdAndUpdate(
+      stripeCustomer._id,
+      {
+        $set: {
+          customerData: updatedCustomer,
+          defaultPaymentMethod: paymentMethod.id,
+        }
+      }
     );
 
-    console.log("Payment method stored and set as default for customer:", customerId);
+    await userModel.findByIdAndUpdate(stripeCustomer.userId, {
+      $set: { isPaymentMethodAdded: true }
+    });
+
+    console.log("Payment method stored successfully for customer:", customerId);
     return true;
   } catch (error) {
-    console.error("Error storing and updating payment method:", error);
+    console.error("Error storing payment method:", error);
     return false;
   }
 };
 
-
-
-
 const detachCustomerPaymentMethod = async (paymentMethod) => {
   try {
-    // Step 1: Extract customer ID from payment method
     const customerId = paymentMethod.customer;
-
-    // Step 2: Find payment method in database
-    const existingPaymentMethod = await stripePaymentMethodModel.findOne({
-      paymentMethodId: paymentMethod.id,
-      customerId: customerId,
-    });
-    if (!existingPaymentMethod) {
-      console.error("Payment method not found in database");
-      return false;
-    }
-
-    // NEW CRUCIAL STEP: Detach payment method from Stripe customer
-    await stripe.paymentMethods.detach(paymentMethod.id);
-
-    // Step 3: Delete from database (with customerId for safety)
-    await stripePaymentMethodModel.deleteOne({
-      paymentMethodId: paymentMethod.id,
-      customerId: customerId // Added for safety
-    });
-
-    // Step 4: Retrieve updated payment methods from Stripe
-    const paymentMethods = await stripe.paymentMethods.list({
-      customer: customerId,
-      type: "card",
-    });
-
-    // Step 5: Determine new default
-    let newDefaultPaymentMethod = null;
-    if (paymentMethods.data.length > 0) {
-      // Optional: Sort by most recent or preferred order
-      newDefaultPaymentMethod = paymentMethods.data[0].id;
-    }
-
-    // Step 6: Update Stripe customer
-    await stripe.customers.update(customerId, {
-      invoice_settings: {
-        default_payment_method: newDefaultPaymentMethod
+    if (customerId) {
+      let stripeCustomer = await stripeCustomerModel.findOne({ customerId });
+      if (!stripeCustomer) {
+        return false;
       }
-    });
 
-    // Step 7: Update local customer record
-    const updateOperation = newDefaultPaymentMethod
-      ? { $set: { defaultPaymentMethodId: newDefaultPaymentMethod } }
-      : { $unset: { defaultPaymentMethodId: "" } };
+      await stripePaymentMethodModel.findOneAndDelete({
+        paymentMethodId: paymentMethod.id,
+      });
 
-    await stripeCustomerModel.updateOne(
-      { customerId },
-      updateOperation
+      let updatedCustomer = await stripe.customers.retrieve(customerId);
+
+      if (
+        updatedCustomer.invoice_settings.default_payment_method ===
+        paymentMethod.id
+      ) {
+        const remainingPaymentMethods = await stripe.paymentMethods.list({
+          customer: customerId,
+        });
+
+        let newDefaultPaymentMethod = null;
+        if (remainingPaymentMethods.data.length > 0) {
+          newDefaultPaymentMethod = remainingPaymentMethods.data[0].id;
+          updatedCustomer = await stripe.customers.update(customerId, {
+            invoice_settings: {
+              default_payment_method: newDefaultPaymentMethod,
+            },
+          });
+
+          stripeCustomer = await stripeCustomerModel.findByIdAndUpdate(
+            stripeCustomer._id,
+            {
+              $set: {
+                customerData: updatedCustomer,
+                defaultPaymentMethod: paymentMethod.id,
+              }
+            }
+          );
+        }
+      }
+    }
+
+    console.log(
+      "Payment method removed successfully for customer:",
+      customerId
     );
-
-    console.log("Payment method removed successfully for:", customerId);
     return true;
   } catch (error) {
     console.error("Error removing payment method:", error);
@@ -200,66 +299,35 @@ const detachCustomerPaymentMethod = async (paymentMethod) => {
   }
 };
 
-
-
 const manageInvoiceRecord = async (invoice) => {
-  try {
-    // Step 1: Validate the input invoice
-    if (!invoice?.customer) {
-      console.error("Invalid invoice data.");
+  if (invoice) {
+    const customerId = invoice.customer;
+
+    let stripeCustomer = await stripeCustomerModel.findOne({ customerId });
+    if (!stripeCustomer) {
       return false;
     }
 
-    const customerId = invoice.customer;
-    const invoiceId = invoice.id;
-
-    // Step 2: Try to update existing invoice
-    const updateResult = await stripeInvoiceModel.updateOne(
-      { customerId, "invoices.id": invoiceId },
-      { $set: { "invoices.$": invoice } }
-    );
-
-    // Step 3: Handle missing invoice cases
-    if (updateResult.matchedCount === 0) {
-      // Invoice not found - try to push or create document
-      try {
-        const pushResult = await stripeInvoiceModel.updateOne(
-          { customerId },
-          { $push: { invoices: invoice } },
-          { upsert: true }
-        );
-
-        console.log(pushResult.upsertedId
-          ? `Created new invoice record for customer ${customerId}`
-          : `Appended new invoice for customer ${customerId}`);
-      } catch (pushError) {
-        if (pushError.code === 11000) { // Duplicate key error
-          // Retry the update operation if invoice was added by another process
-          await stripeInvoiceModel.updateOne(
-            { customerId, "invoices.id": invoiceId },
-            { $set: { "invoices.$": invoice } }
-          );
-          console.log(`Updated invoice ${invoiceId} after retry`);
-        } else {
-          throw pushError;
-        }
-      }
+    let stripeInvoice = await stripeInvoiceModel.findOne({
+      invoiceId: invoice.id,
+    });
+    if (!stripeInvoice) {
+      stripeInvoice = new stripeInvoiceModel({
+        invoiceId: invoice.id,
+        invoiceData: invoice,
+        customerId,
+        stripeCustomerId: stripeCustomer._id,
+        userId: stripeCustomer.userId,
+      });
+      stripeInvoice = await stripeInvoice.save();
     } else {
-      console.log(`Updated invoice ${invoiceId} for customer ${customerId}`);
+      stripeInvoice = await stripeInvoiceModel.findByIdAndUpdate(
+        stripeInvoice._id,
+        {
+          $set: { invoiceData: invoice },
+        }
+      );
     }
-
-    console.log("Invoice record managed successfully for customer:", customerId);
-    return true;
-  } catch (error) {
-    console.error("Error managing invoice record:", error);
-    return false;
-  }
-};
-
-const manageSubscriptionRecord = async (subscription) => {
-  if (subscription) {
-    const customerId = subscription.customer;
-
   }
 
   return true;
@@ -272,14 +340,12 @@ const handleCheckoutSessionCompleted = async (checkoutSession) => {
     // Add your logic here to store relevant data in your database
     const subscription = checkoutSession.subscription;
 
-    console.log("Checkout session completed:", checkoutSession.id);
     return true;
   } catch (error) {
     console.error("Error handling checkout session completion:", error);
     return false;
   }
 };
-
 module.exports = {
-  handleStripeWebhook
+  handleStripeWebhook,
 };

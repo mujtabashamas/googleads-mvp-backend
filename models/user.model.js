@@ -47,9 +47,13 @@ const UserSchema = new mongoose.Schema({
     type: Object,
     default: null
   },
+  subscriptionId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: "StripeSubscription"
+  },
   customerId: {
     type: mongoose.Schema.Types.ObjectId,
-    ref: "Customer"
+    ref: "CustomerId"
   },
   googleAccountIds: [
     {
