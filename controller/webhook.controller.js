@@ -108,14 +108,15 @@ const manageSubscriptionRecord = async (subscription) => {
     
 
     if (subscription.status === "active") {
-      stripeSubscription = await stripeSubscriptionModel.findByIdAndUpdate(
-        stripeSubscription._id,
+      const stripeSubscription = await stripeSubscriptionModel.findOneAndUpdate(
+        { subscriptionId: subscription.id },
         {
           $set: {
             subscriptionData: subscription,
             status: subscription.status,
           }
-        }
+        },
+        { upsert: true, new: true }
       );
     } else {
       stripeSubscription = new stripeSubscriptionModel({

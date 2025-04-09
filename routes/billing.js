@@ -10,5 +10,4 @@ router.get('/subscriptions', authorize, getUserSubscriptions);
 router.post('/update-subscription', authorize, updateSubscription);
 router.delete('/cancel-subscription', authorize, cancelSubscription);
 
-
 module.exports = router;
