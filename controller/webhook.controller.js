@@ -141,8 +141,7 @@ const manageSubscriptionRecord = async (subscription) => {
           $set: {
             isSubscribed: true,
             subscriptionId: stripeSubscription._id,
-            package: package ? package : null,
-            customerId: stripeCustomer._id,
+            package: package ? package : null
           }
         });
 
@@ -165,8 +164,7 @@ const manageSubscriptionRecord = async (subscription) => {
           $set: {
             isSubscribed: false,
             subscriptionId: null,
-            package: null,
-            customerId: null,
+            package: null
           }
         });
       }
