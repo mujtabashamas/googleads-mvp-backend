@@ -27,6 +27,18 @@ const UserSchema = new mongoose.Schema({
   image: {
     type: String
   },
+  address: {
+    type: String
+  },
+  zipcode: {
+    type: String
+  },
+  city: {
+    type: String
+  },
+  country: {
+    type: String
+  },
   lastLogin: {
     type: Date
   },

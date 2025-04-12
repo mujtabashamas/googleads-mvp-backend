@@ -577,7 +577,7 @@ const updateCustomerDetails = async (req, res) => {
     // Update Stripe customer with address details
     // only add what is provided
     const customerAddress = {}
-    if (address) customerAddress.line1 = address.line1;
+    if (address) customerAddress.line1 = address;
     if (zipcode) customerAddress.postal_code = zipcode;
     if (city) customerAddress.city = city;
     if (country) customerAddress.country = country;
