@@ -12,6 +12,15 @@ const getUserResponse = (user) => {
     lastName: user.lastName,
     phone: user.phone,
     image: user.image,
+    address: user.address,
+    zipcode: user.zipcode,
+    city: user.city,
+    country: user.country,
+    isSubscribed: user.isSubscribed,
+    package: user.package,
+    subscriptionId: user.subscriptionId,
+    customerId: user.customerId,
+    googleAccountIds: user.googleAccountIds,
     lastLogin: user.lastLogin
   }
 }

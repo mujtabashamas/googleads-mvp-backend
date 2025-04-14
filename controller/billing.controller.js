@@ -535,15 +535,8 @@ const getCustomerDetails = async (req, res) => {
       stripeCustomer = await stripeCustomerModel.findById(user.customerId);
     }
 
-    // Combine Stripe customer data with user data
-    const customerDetails = {
-      ...stripeCustomer.customerData,
-      // companyName: user.companyName,
-      // taxNumber: user.taxNumber
-    };
-
     return res.status(200).json({
-      data: customerDetails,
+      data: user,
       message: "Customer details retrieved successfully",
       error: null
     });
@@ -615,6 +608,14 @@ const updateCustomerDetails = async (req, res) => {
   }
 };
 
+const getPackages = async (req, res) => {
+  return res.status(200).json({
+    data: packages,
+    message: "Packages retrieved successfully",
+    error: null
+  });
+}
+
 // Update the exports
 module.exports = {
   getUserSubscriptions,
@@ -627,5 +628,6 @@ module.exports = {
   updatePaymentMethod,
   removePaymentMethod,
   getCustomerDetails,
-  updateCustomerDetails
+  updateCustomerDetails,
+  getPackages
 };

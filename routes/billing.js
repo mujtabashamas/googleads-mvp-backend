@@ -11,7 +11,8 @@ const {
   removePaymentMethod,
   getCustomerDetails,
   updateCustomerDetails,
-  getUserInvoices
+  getUserInvoices,
+  getPackages
 } = require('../controller/billing.controller');
 const authorize = require('../middlewares/authorization');
 
@@ -31,5 +32,8 @@ router.get('/invoices', authorize, getUserInvoices);
 // Customer Routes
 router.get('/customer', authorize, getCustomerDetails);
 router.put('/customer', authorize, updateCustomerDetails);
+
+// Packages Routes
+router.get('/packages', authorize, getPackages);
 
 module.exports = router;

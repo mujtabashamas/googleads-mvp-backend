@@ -65,16 +65,11 @@ app.use(passport.session());
 app.use(
   cors({
     credentials: true,
+    origin: "*"
   })
 );
 
 app.use("/api/auth", userRouter);
 app.use("/api/billing", billingRouter);
-app.use('/auth', authRoutes);
-app.use("/api/google/ads", googleAdsRouter);
-// Basic route
-app.get("/", (req, res) => {
-  res.send("Hello World");
-});
 
 module.exports = app;

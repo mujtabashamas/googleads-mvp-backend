@@ -1,6 +1,6 @@
 [
   {
-    "name": "start",
+    "name": "Basic",
     "description": "Perfect for individuals looking to explore our tools.",
     "price": 0,
     "tenure": "monthly",
@@ -15,7 +15,7 @@
     "product_id": "prod_REDACTED"
   },
   {
-    "name": "start",
+    "name": "Basic",
     "description": "Perfect for individuals looking to explore our tools.",
     "price": 0,
     "tenure": "yearly",
@@ -26,8 +26,8 @@
       "Placement Score",
       "Automated Exclusions"
     ],
-    "price_id": "price_start_yearly",
-    "product_id": "price_REDACTED"
+    "price_id": "price_REDACTED",
+    "product_id": "prod_REDACTED"
   },
   {
     "name": "pro",
