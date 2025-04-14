@@ -535,8 +535,82 @@ const getCustomerDetails = async (req, res) => {
       stripeCustomer = await stripeCustomerModel.findById(user.customerId);
     }
 
+    // Get active subscription to determine next payment date
+    const activeSubscription = await stripeSubscriptionModel.findOne({
+      userId: user._id,
+      status: "active"
+    });
+
+    let nextPaymentDate = null;
+    let remainingDays = null;
+
+    if (  
+    activeSubscription &&
+    activeSubscription.subscriptionData &&
+    activeSubscription.subscriptionData.items &&
+    activeSubscription.subscriptionData.items.data &&
+    activeSubscription.subscriptionData.items.data.length > 0
+    ) {
+    const subscriptionItem = activeSubscription.subscriptionData.items.data[0];
+    const currentPeriodEnd = subscriptionItem.current_period_end;
+
+    nextPaymentDate = new Date(currentPeriodEnd * 1000);
+
+    const now = new Date();
+    const diffTime = nextPaymentDate - now;
+    remainingDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+    }
+
+
+    // Get last invoices
+    const lastInvoices = await stripeInvoiceModel
+      .find({ userId: user._id })
+      .sort({ createdAt: -1 })
+      .limit(1);
+
+    const formattedInvoices = lastInvoices.map(invoice => {
+      return {
+        _id: invoice._id,
+        invoiceId: invoice.invoiceId,
+        amountDue: invoice.invoiceData.amount_due,
+        amountPaid: invoice.invoiceData.amount_paid,
+        amountRemaining: invoice.invoiceData.amount_remaining,
+        currency: invoice.invoiceData.currency,
+        status: invoice.invoiceData.status,
+        url: invoice.invoiceData.hosted_invoice_url,
+        pdf: invoice.invoiceData.invoice_pdf,
+        createdAt: invoice.createdAt
+      };
+    });
+
+    // Get current payment method
+    const currentPaymentMethod = await stripePaymentMethodModel.findOne({
+      userId: user._id,
+      current: true
+    });
+
+    let formattedPaymentMethod = null;
+    if (currentPaymentMethod) {
+      formattedPaymentMethod = {
+        _id: currentPaymentMethod._id,
+        paymentMethodId: currentPaymentMethod.paymentMethodId,
+        name: currentPaymentMethod.paymentMethodData.name,
+        brand: currentPaymentMethod.paymentMethodData.card.brand,
+        last4: currentPaymentMethod.paymentMethodData.card.last4,
+        expMonth: currentPaymentMethod.paymentMethodData.card.exp_month,
+        expYear: currentPaymentMethod.paymentMethodData.card.exp_year,
+        current: currentPaymentMethod.current
+      };
+    }
+
     return res.status(200).json({
-      data: user,
+      data: {
+        user,
+        nextPaymentDate,
+        remainingDays,
+        lastInvoices: formattedInvoices,
+        currentPaymentMethod: formattedPaymentMethod
+      },
       message: "Customer details retrieved successfully",
       error: null
     });
