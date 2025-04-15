@@ -12,8 +12,7 @@ const cors = require('cors');
 
 const userRouter = require("./routes/user");
 const billingRouter = require("./routes/billing");
-const googleAdsRouter = require("./routes/google-ads");
-const authRoutes = require('./routes/auth'); // adjust path if needed
+
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const { handleStripeWebhook } = require('./controller/webhook.controller');

@@ -538,8 +538,9 @@ const getCustomerDetails = async (req, res) => {
     // Get active subscription to determine next payment date
     const activeSubscription = await stripeSubscriptionModel.findOne({
       userId: user._id,
-      status: "active"
-    });
+      status: "active",
+     
+    }) .sort({ createdAt: -1 });
 
     let nextPaymentDate = null;
     let remainingDays = null;
