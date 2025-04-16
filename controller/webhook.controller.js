@@ -43,7 +43,7 @@ const handleStripeWebhook = async (req, res) => {
     "payment_method.detached",
     "checkout.session.completed",
   ]);
-  
+
 
   if (relevantEvents.has(event.type)) {
     try {
@@ -100,15 +100,19 @@ const manageSubscriptionRecord = async (subscription) => {
       return false;
     }
 
+    let user = await userModel.findById(stripeCustomer.userId);
+    if (!user) {
+      return false;
+    }
+
     let stripeSubscription = await stripeSubscriptionModel.findOne({
       subscriptionId: subscription.id,
     });
 
-    console.log("subscription : ",subscription);
-    
+    console.log("stripeSubscription : ", stripeSubscription);
 
-    if (subscription.status === "active") {
-      const stripeSubscription = await stripeSubscriptionModel.findOneAndUpdate(
+    if (stripeSubscription) {
+      await stripeSubscriptionModel.findOneAndUpdate(
         { subscriptionId: subscription.id },
         {
           $set: {
@@ -118,7 +122,6 @@ const manageSubscriptionRecord = async (subscription) => {
         },
         { upsert: true, new: true }
       );
-    
     } else {
       stripeSubscription = new stripeSubscriptionModel({
         subscriptionId: subscription.id,
@@ -132,46 +135,36 @@ const manageSubscriptionRecord = async (subscription) => {
     }
 
     if (subscription.status === "active") {
-      let user = await userModel.findById(stripeCustomer.userId);
-      if (user) {
-        let priceId = subscription.plan.id;
-        let package = packages.find(plan => plan.price_id === priceId);
-        let stripeSubscription = await stripeSubscriptionModel.findOne({
-          subscriptionId: subscription.id,
-        });
-      
-        await userModel.findByIdAndUpdate(user.id, {
-          $set: {
-            isSubscribed: true,
-            subscriptionId: stripeSubscription._id,
-            package: package ? package : null,
-            customerId: stripeCustomer._id,
-          }
-        });
+      let priceId = subscription.plan.id;
+      let package = packages.find(plan => plan.price_id === priceId);
 
-        if (!user.isSubscribed) {
-          // let template = accountSubscriptionTemplate("Account Subscribed");
-          // await sendMail(user.email, "Account Subscribed", template);
+      await userModel.findByIdAndUpdate(user.id, {
+        $set: {
+          isSubscribed: true,
+          subscriptionId: stripeSubscription._id,
+          package: package ? package : null
         }
+      });
+
+      if (!user.isSubscribed) {
+        // let template = accountSubscriptionTemplate("Account Subscribed");
+        // await sendMail(user.email, "Account Subscribed", template);
       }
     }
 
     if (subscription.status === "canceled" || subscription.status === "unpaid") {
-      let user = await userModel.findById(stripeCustomer.userId);
-      if (user) {
-        if (user.isSubscribed) {
-          // let template = accountUnsubscriptionTemplate("Account Unsubscribed");
-          // await sendMail(user.email, "Account Unsubscribed", template);
-        }
-
-        await userModel.findByIdAndUpdate(user._id, {
-          $set: {
-            isSubscribed: false,
-            subscriptionId: null,
-            package: null
-          }
-        });
+      if (user.isSubscribed) {
+        // let template = accountUnsubscriptionTemplate("Account Unsubscribed");
+        // await sendMail(user.email, "Account Unsubscribed", template);
       }
+
+      await userModel.findByIdAndUpdate(user._id, {
+        $set: {
+          isSubscribed: false,
+          subscriptionId: null,
+          package: null
+        }
+      });
     }
   }
 
@@ -349,6 +342,7 @@ const handleCheckoutSessionCompleted = async (checkoutSession) => {
     return false;
   }
 };
+
 module.exports = {
   handleStripeWebhook,
 };

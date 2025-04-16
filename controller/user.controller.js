@@ -2,28 +2,7 @@ const User = require('../models/user.model');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const CONFIG = require('../config');
-
-const getUserResponse = (user) => {
-  return {
-    id: user._id,
-    username: user.username,
-    email: user.email,
-    firstName: user.firstName,
-    lastName: user.lastName,
-    phone: user.phone,
-    image: user.image,
-    address: user.address,
-    zipcode: user.zipcode,
-    city: user.city,
-    country: user.country,
-    isSubscribed: user.isSubscribed,
-    package: user.package,
-    subscriptionId: user.subscriptionId,
-    customerId: user.customerId,
-    googleAccountIds: user.googleAccountIds,
-    lastLogin: user.lastLogin
-  }
-}
+const { getUserResponseModal } = require('../utils/types');
 
 // Register a new user
 const registerUser = async (req, res) => {
@@ -57,7 +36,7 @@ const registerUser = async (req, res) => {
 
     return res.status(201).json({
       message: 'User registered successfully',
-      data: { user: getUserResponse(newUser), token, tokenExpiry },
+      data: { user: getUserResponseModal(newUser), token, tokenExpiry },
       error: null
     });
   } catch (err) {
@@ -100,7 +79,7 @@ const loginUser = async (req, res) => {
       message: 'Login successful',
       data: {
         token,
-        user: getUserResponse(user),
+        user: getUserResponseModal(user),
         tokenExpiry
       },
       error: null
@@ -118,7 +97,7 @@ const loginUser = async (req, res) => {
 
 const checkToken = async (req, res) => {
   if (req.user) {
-    return res.status(200).json({ message: 'Token is valid', data: { user: getUserResponse(req.user) }, error: null });
+    return res.status(200).json({ message: 'Token is valid', data: { user: getUserResponseModal(req.user) }, error: null });
   }
 
   return res.status(401).json({ message: 'Unauthorized', data: null, error: 'Unauthorized' });
@@ -159,7 +138,7 @@ const updateUserProfile = async (req, res) => {
 
     return res.status(200).json({
       message: 'Profile updated',
-      data: { user: getUserResponse(updatedUser) },
+      data: { user: getUserResponseModal(updatedUser) },
       error: null
     });
   } catch (err) {

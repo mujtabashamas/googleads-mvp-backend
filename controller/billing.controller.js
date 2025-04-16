@@ -7,13 +7,14 @@ const stripeSubscriptionModel = require("../models/stripe/subscription.model");
 const stripeCustomerModel = require("../models/stripe/customer.model");
 const stripeInvoiceModel = require("../models/stripe/invoice.model");
 const stripePaymentMethodModel = require("../models/stripe/paymentMethod.model");
+const { getUserResponseModal } = require('../utils/types');
 
 const getUserSubscriptions = async (req, res) => {
   try {
     const user = await userModel.findById(req.user._id);
 
     let stripeSubscriptions = await stripeSubscriptionModel
-      .find({ 
+      .find({
         userId: user._id,
         status: { $ne: 'incomplete' } // Filter out incomplete subscriptions
       })
@@ -61,14 +62,8 @@ const createCheckoutSession = async (req, res) => {
   const { priceId } = req.body;
 
   try {
-    const user = await userModel.findById(req.user._id);
-    if (!user) {
-      return res.status(404).json({
-        data: null,
-        message: "User not found",
-        error: "User not found"
-      });
-    }
+
+    let user = req.user;
 
     if (user.isSubscribed) {
       return res.status(400).json({
@@ -94,11 +89,9 @@ const createCheckoutSession = async (req, res) => {
         userId: user.id
       });
 
-      user.stripeCustomerId = stripeCustomer.id;
+      user.customerId = stripeCustomer._id;
       await user.save();
     }
-
-    console.log(user);
 
     // Create Stripe Checkout session for subscription
     const session = await stripe.checkout.sessions.create({
@@ -138,15 +131,8 @@ const updateSubscription = async (req, res) => {
   const { priceId } = req.body;
 
   try {
-    const user = await userModel.findById(req.user._id);
-    if (!user) {
-      return res.status(404).json({
-        data: null,
-        message: "User not found",
-        error: "User not found"
-      });
-    }
 
+    let user = req.user;
     // const newPlan = await Plan.findById(planId);
     // if (!newPlan) {
     //     return res.status(404).send({ error: "Plan not found" });
@@ -164,8 +150,8 @@ const updateSubscription = async (req, res) => {
       });
     }
 
-    console.log("currentSubscription : ",currentSubscription);
-    
+    console.log("currentSubscription : ", currentSubscription);
+
     // Fetch Stripe subscription
     const stripeSubscription = await stripe.subscriptions.retrieve(
       currentSubscription.subscriptionId
@@ -180,7 +166,7 @@ const updateSubscription = async (req, res) => {
           error: "Subscription not found on Stripe"
         });
     }
-    console.log("stripeSubscription : ",stripeSubscription);
+    console.log("stripeSubscription : ", stripeSubscription);
 
     // Update subscription in Stripe
     const updatedSubscription = await stripe.subscriptions.update(
@@ -212,15 +198,7 @@ const updateSubscription = async (req, res) => {
 
 const cancelSubscription = async (req, res) => {
   try {
-
-    const user = await userModel.findById(req.user._id);
-    if (!user) {
-      return res.status(404).json({
-        data: null,
-        message: "User not found",
-        error: "User not found"
-      });
-    }
+    let user = req.user;
 
     const currentSubscription = await stripeSubscriptionModel.findOne({
       userId: user._id,
@@ -252,21 +230,6 @@ const cancelSubscription = async (req, res) => {
         .json({ message: "Subscription not deleted", result: false });
     }
 
-    await stripeSubscriptionModel.findByIdAndUpdate(currentSubscription._id, {
-      $set: {
-        subscriptionData: deleted,
-        status: deleted.status,
-      }
-    });
-
-    await userModel.findByIdAndUpdate(user._id, {
-      $set: {
-        isSubscribed: false,
-        stripeSubscriptionId: null,
-        package: null,
-      }
-    });
-
     return res.status(200).json({
       data: true,
       message: "Subscription cancellation scheduled at period end",
@@ -283,14 +246,7 @@ const cancelSubscription = async (req, res) => {
 
 const getUserInvoices = async (req, res) => {
   try {
-    const user = await userModel.findById(req.user._id);
-    if (!user || !user.customerId) {
-      return res.status(200).json({
-        data: [],
-        message: "User or Stripe customer not found",
-        error: null
-      });
-    }
+    let user = req.user;
 
     let stripeInvoices = await stripeInvoiceModel.find({ userId: user._id }).sort({ createdAt: -1 });
     stripeInvoices = stripeInvoices.map((stripeInvoice) => {
@@ -324,29 +280,37 @@ const getUserInvoices = async (req, res) => {
 
 const addPaymentMethod = async (req, res) => {
   try {
-    const user = await userModel.findById(req.user._id);
-    if (!user || !user.customerId) {
-      return res.status(404).json({
-        data: null,
-        message: "User or Stripe customer not found",
-        error: "User or Stripe customer not found"
-      });
-    }
+    const user = req.user;
 
-    let customer = await stripeCustomerModel.findById(user.customerId);
-    if (!customer) {
-      return res.status(404).json({ message: 'Customer not found', result: false })
+    let stripeCustomer = await stripeCustomerModel.findOne({ userId: user._id });
+    // chek if no stripe customer then create
+    if (!stripeCustomer) {
+      const customer = await stripe.customers.create({
+        email: user.email,
+        name: user.firstName + " " + user.lastName,
+        address: user.address,
+        phone: user.phone,
+      });
+      stripeCustomer = await stripeCustomerModel.create({
+        customerId: customer.id,
+        customerData: customer,
+        email: user.email,
+        userId: user.id
+      });
+
+      user.customerId = stripeCustomer._id;
+      await user.save();
     }
 
     const setupIntent = await stripe.setupIntents.create({
-      customer: customer.customerId,
+      customer: stripeCustomer.customerId,
       payment_method_types: ["card"]
     });
 
     return res.status(200).json({
-      data: { 
+      data: {
         secret: setupIntent.client_secret,
-       },
+      },
       message: "Payment method added successfully",
       error: null
     });
@@ -361,14 +325,7 @@ const addPaymentMethod = async (req, res) => {
 
 const getPaymentMethods = async (req, res) => {
   try {
-    const user = await userModel.findById(req.user._id);
-    if (!user || !user.customerId) {
-      return res.status(200).json({
-        data: [],
-        message: "User or Stripe customer not found",
-        error: null
-      });
-    }
+    const user = req.user;
 
     let stripePaymentMethods = await stripePaymentMethodModel.find({ userId: user._id }).sort({ createdAt: -1 });
 
@@ -376,7 +333,7 @@ const getPaymentMethods = async (req, res) => {
       return {
         _id: stripePaymentMethod._id,
         paymentMethodId: stripePaymentMethod.paymentMethodId,
-        name: stripePaymentMethod.paymentMethodData.name,
+        name: stripePaymentMethod.paymentMethodData.billing_details.name,
         brand: stripePaymentMethod.paymentMethodData.card.brand,
         last4: stripePaymentMethod.paymentMethodData.card.last4,
         expMonth: stripePaymentMethod.paymentMethodData.card.exp_month,
@@ -403,15 +360,7 @@ const updatePaymentMethod = async (req, res) => {
   const { id } = req.body;
 
   try {
-    let user = await userModel.findById(req.user._id);
-    if (!user || !user.customerId) {
-      return res.status(404).json({
-        data: null,
-        message: "User or Stripe customer not found",
-        error: "User or Stripe customer not found"
-      });
-    }
-
+    let user = req.user;
     let stripeCustomer = await stripeCustomerModel.findById(user.customerId);
     if (!stripeCustomer) {
       return res.status(404).json({ message: 'Customer not found', result: false })
@@ -454,14 +403,7 @@ const removePaymentMethod = async (req, res) => {
   const { id } = req.params;
 
   try {
-    const user = await userModel.findById(req.user._id);
-    if (!user || !user.customerId) {
-      return res.status(404).json({
-        data: null,
-        message: "User or Stripe customer not found",
-        error: "User or Stripe customer not found"
-      });
-    }
+    let user = req.user;
 
     let stripeCustomer = await stripeCustomerModel.findById(user.customerId);
     if (!stripeCustomer) {
@@ -503,14 +445,7 @@ const removePaymentMethod = async (req, res) => {
 
 const getCustomerDetails = async (req, res) => {
   try {
-    const user = await userModel.findById(req.user._id);
-    if (!user) {
-      return res.status(200).json({
-        data: null,
-        message: "User not found",
-        error: "User not found"
-      });
-    }
+    let user = req.user;
 
     let customer = null;
     let stripeCustomer = null;
@@ -529,7 +464,7 @@ const getCustomerDetails = async (req, res) => {
         userId: user.id
       });
 
-      user.stripeCustomerId = stripeCustomer._id;
+      user.customerId = stripeCustomer._id;
       await user.save();
     } else {
       stripeCustomer = await stripeCustomerModel.findById(user.customerId);
@@ -539,27 +474,26 @@ const getCustomerDetails = async (req, res) => {
     const activeSubscription = await stripeSubscriptionModel.findOne({
       userId: user._id,
       status: "active",
-     
-    }) .sort({ createdAt: -1 });
+    });
 
     let nextPaymentDate = null;
     let remainingDays = null;
 
-    if (  
-    activeSubscription &&
-    activeSubscription.subscriptionData &&
-    activeSubscription.subscriptionData.items &&
-    activeSubscription.subscriptionData.items.data &&
-    activeSubscription.subscriptionData.items.data.length > 0
+    if (
+      activeSubscription &&
+      activeSubscription.subscriptionData &&
+      activeSubscription.subscriptionData.items &&
+      activeSubscription.subscriptionData.items.data &&
+      activeSubscription.subscriptionData.items.data.length > 0
     ) {
-    const subscriptionItem = activeSubscription.subscriptionData.items.data[0];
-    const currentPeriodEnd = subscriptionItem.current_period_end;
+      const subscriptionItem = activeSubscription.subscriptionData.items.data[0];
+      const currentPeriodEnd = subscriptionItem.current_period_end;
 
-    nextPaymentDate = new Date(currentPeriodEnd * 1000);
+      nextPaymentDate = new Date(currentPeriodEnd * 1000);
 
-    const now = new Date();
-    const diffTime = nextPaymentDate - now;
-    remainingDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+      const now = new Date();
+      const diffTime = nextPaymentDate - now;
+      remainingDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
     }
 
 
@@ -606,7 +540,7 @@ const getCustomerDetails = async (req, res) => {
 
     return res.status(200).json({
       data: {
-        user,
+        user: getUserResponseModal(user),
         nextPaymentDate,
         remainingDays,
         lastInvoices: formattedInvoices,
@@ -626,15 +560,7 @@ const getCustomerDetails = async (req, res) => {
 
 const updateCustomerDetails = async (req, res) => {
   try {
-    const user = await userModel.findById(req.user._id);
-    if (!user || !user.customerId) {
-      return res.status(404).json({
-        data: null,
-        message: "User or Stripe customer not found",
-        error: "User or Stripe customer not found"
-      });
-    }
-
+    let user = req.user;
     const { address, zipcode, city, country } = req.body;
 
     const stripeCustomer = await stripeCustomerModel.findById(user.customerId);
@@ -650,7 +576,6 @@ const updateCustomerDetails = async (req, res) => {
     if (city) customerAddress.city = city;
     if (country) customerAddress.country = country;
 
-    console.log(customerAddress);
     const updatedStripeCustomer = await stripe.customers.update(stripeCustomer.customerId, {
       address: customerAddress
     });
@@ -668,8 +593,12 @@ const updateCustomerDetails = async (req, res) => {
       customerData: updatedStripeCustomer
     });
 
+    user = await userModel.findById(user._id);
+
     return res.status(200).json({
-      data: updatedStripeCustomer,
+      data: {
+        user: getUserResponseModal(user),
+      },
       message: "Customer details updated successfully",
       error: null
     });

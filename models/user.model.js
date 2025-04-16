@@ -16,42 +16,53 @@ const UserSchema = new mongoose.Schema({
     required: true
   },
   firstName: {
-    type: String
+    type: String,
+    default: ''
   },
   lastName: {
-    type: String
+    type: String,
+    default: ''
   },
   phone: {
-    type: String
+    type: String,
+    default: ''
   },
   image: {
-    type: String
+    type: String,
+    default: ''
   },
   address: {
-    type: String
+    type: String,
+    default: ''
   },
   zipcode: {
-    type: String
+    type: String,
+    default: ''
   },
   city: {
-    type: String
+    type: String,
+    default: ''
   },
   country: {
-    type: String
+    type: String,
+    default: ''
   },
   lastLogin: {
-    type: Date
+    type: Date,
+    default: null
   },
   resetCode: {
-    type: String
+    type: String,
+    default: null
   },
   resetCodeExpiry: {
     type: Date
   },
-  changePassword: {
-    type: String
-  },
   isSubscribed: {
+    type: Boolean,
+    default: false
+  },
+  isPaymentMethodAdded: {
     type: Boolean,
     default: false
   },
@@ -65,7 +76,7 @@ const UserSchema = new mongoose.Schema({
   },
   customerId: {
     type: mongoose.Schema.Types.ObjectId,
-    ref: "CustomerId"
+    ref: "StripeCustomer"
   },
   googleAccountIds: [
     {

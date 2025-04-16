@@ -4,14 +4,12 @@ const userModel = require('../models/user.model');
 
 const authenticate = async (req, res, next) => {
   const token = req.cookies.auth_token;
-  console.log(req.cookies);
   if (!token) {
     return res.status(401).json({ message: 'No token provided', data: null, error: true });
   }
 
   try {
     const decoded = jwt.verify(token, CONFIG.JWT_SECRET); // Verify the token
-    console.log(decoded);
 
     const user = await userModel.findById(decoded.user.id); // Find the user by ID
 
