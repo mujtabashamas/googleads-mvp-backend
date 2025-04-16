@@ -1,40 +1,44 @@
 const axios = require("axios");
 const { scoreChannel } = require("../utils/score");
+const { YOUTUBE_API, YOUTUBE_API_KEY } = require("../config");
 
-const YT_API = "https://www.googleapis.com/youtube/v3";
-const API_KEY = process.env.YOUTUBE_API_KEY;
 
 async function getChannelInfo(channelId) {
-  const res = await axios.get(`${YT_API}/channels`, {
-    params: {
-      part: "snippet,statistics,contentDetails",
-      id: channelId,
-      key: API_KEY,
-    },
-  });
+  try {
+    const res = await axios.get(`${YOUTUBE_API}/channels`, {
+      params: {
+        part: "snippet,statistics,contentDetails",
+        id: channelId,
+        key: YOUTUBE_API_KEY,
+      },
+    });
 
-  const item = res.data.items[0];
-  return {
-    channelId: item.id,
-    title: item.snippet.title,
-    description: item.snippet.description,
-    publishedAt: item.snippet.publishedAt,
-    defaultLanguage: item.snippet.defaultLanguage || "N/A",
-    country: item.snippet.country || "N/A",
-    subscriberCount: parseInt(item.statistics.subscriberCount),
-    viewCount: parseInt(item.statistics.viewCount),
-    videoCount: parseInt(item.statistics.videoCount),
-    uploadsPlaylistId: item.contentDetails.relatedPlaylists.uploads,
-  };
+    const item = res.data.items[0];
+    return {
+      channelId: item.id,
+      title: item.snippet.title,
+      description: item.snippet.description,
+      publishedAt: item.snippet.publishedAt,
+      defaultLanguage: item.snippet.defaultLanguage || "N/A",
+      country: item.snippet.country || "N/A",
+      subscriberCount: parseInt(item.statistics.subscriberCount),
+      viewCount: parseInt(item.statistics.viewCount),
+      videoCount: parseInt(item.statistics.videoCount),
+      uploadsPlaylistId: item.contentDetails.relatedPlaylists.uploads,
+    };
+  } catch (error) {
+    console.error(error);
+    return null;
+  }
 }
 
 async function getRecentVideos(playlistId, max = 5) {
-  const res = await axios.get(`${YT_API}/playlistItems`, {
+  const res = await axios.get(`${YOUTUBE_API}/playlistItems`, {
     params: {
       part: "snippet,contentDetails",
       playlistId,
       maxResults: max,
-      key: API_KEY,
+      key: YOUTUBE_API_KEY,
     },
   });
 
@@ -46,11 +50,11 @@ async function getRecentVideos(playlistId, max = 5) {
 }
 
 async function getVideoStats(videoIds) {
-  const res = await axios.get(`${YT_API}/videos`, {
+  const res = await axios.get(`${YOUTUBE_API}/videos`, {
     params: {
       part: "statistics",
       id: videoIds.join(","),
-      key: API_KEY,
+      key: YOUTUBE_API_KEY,
     },
   });
 
@@ -66,6 +70,7 @@ async function analyzeChannel(channelId) {
   const channel = await getChannelInfo(channelId);
   const recentVideos = await getRecentVideos(channel.uploadsPlaylistId);
   const videoStats = await getVideoStats(recentVideos.map((v) => v.videoId));
+
   const score = scoreChannel(channel, videoStats);
 
   return {
