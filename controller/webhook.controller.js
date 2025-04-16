@@ -107,13 +107,14 @@ const manageSubscriptionRecord = async (subscription) => {
 
     let stripeSubscription = await stripeSubscriptionModel.findOne({
       subscriptionId: subscription.id,
+      status: "active"
     });
 
     console.log("stripeSubscription : ", stripeSubscription);
 
     if (stripeSubscription) {
       await stripeSubscriptionModel.findOneAndUpdate(
-        { subscriptionId: subscription.id },
+        { subscriptionId: subscription.id,  status: "active" },
         {
           $set: {
             subscriptionData: subscription,
@@ -135,7 +136,7 @@ const manageSubscriptionRecord = async (subscription) => {
     }
 
     if (subscription.status === "active") {
-      let priceId = subscription.plan.id;
+      let priceId = subscription.items?.data?.[0]?.price?.id;
       let package = packages.find(plan => plan.price_id === priceId);
 
       await userModel.findByIdAndUpdate(user.id, {

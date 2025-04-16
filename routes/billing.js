@@ -14,7 +14,7 @@ const {
   getUserInvoices,
   getPackages
 } = require('../controller/billing.controller');
-const authorize = require('../middlewares/authorization');
+const {authorize} = require('../middlewares/authorization');
 
 router.post('/checkout', authorize, createCheckoutSession);
 router.get('/subscriptions', authorize, getUserSubscriptions);

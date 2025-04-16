@@ -9,7 +9,7 @@ const {
   resetPassword,
   changePassword
 } = require('../controller/user.controller');
-const authorize = require('../middlewares/authorization');
+const {authorize} = require('../middlewares/authorization');
 
 const passport = require('passport');
 const CONFIG = require('../config');

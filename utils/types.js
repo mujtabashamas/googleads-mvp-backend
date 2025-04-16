@@ -17,7 +17,8 @@ const getUserResponseModal = (user) => {
     subscriptionId: user.subscriptionId || null,
     customerId: user.customerId || null,
     googleAccountIds: user.googleAccountIds || [],
-    lastLogin: user.lastLogin || null
+    lastLogin: user.lastLogin || null,
+    isBlocked: user.isBlocked || false,
   }
 }
 
