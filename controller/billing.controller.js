@@ -13,42 +13,50 @@ const getUserSubscriptions = async (req, res) => {
   try {
     const user = await userModel.findById(req.user._id);
 
-    let stripeSubscriptions = await stripeSubscriptionModel
-      .find({
+    let stripeSubscription = await stripeSubscriptionModel
+      .findOne({
         userId: user._id,
-        status: { $ne: "incomplete" }, // Filter out incomplete subscriptions
-      })
-      .sort({ createdAt: -1 });
+        status: "active", // Filter out incomplete subscriptions
+      });
 
-    stripeSubscriptions = stripeSubscriptions.map((stripeSubscription) => {
-      const subscriptionData = stripeSubscription.subscriptionData;
-      return {
-        _id: stripeSubscription._id,
-        subscriptionId: stripeSubscription.subscriptionId,
-        status: stripeSubscription.status,
-        plan: {
-          id: subscriptionData.items.data[0].price.id,
-          name: subscriptionData.items.data[0].price.nickname || "Default Plan",
-          amount: subscriptionData.items.data[0].price.unit_amount / 100,
-          currency: subscriptionData.items.data[0].price.currency,
-          interval: subscriptionData.items.data[0].price.recurring.interval,
-        },
-        currentPeriod: {
-          start: new Date(subscriptionData.current_period_start * 1000),
-          end: new Date(subscriptionData.current_period_end * 1000),
-        },
-        cancelAtPeriodEnd: subscriptionData.cancel_at_period_end,
-        canceledAt: subscriptionData.canceled_at
-          ? new Date(subscriptionData.canceled_at * 1000)
-          : null,
-        createdAt: stripeSubscription.createdAt,
-        updatedAt: stripeSubscription.updatedAt,
-      };
-    });
+    if (!stripeSubscription) {
+      return res.status(200).json({
+        message: "No active subscription found",
+        data: null,
+        error: null,
+      });
+    }
+
+    let subscriptionData = stripeSubscription.subscriptionData;
+    subscriptionData = {
+      _id: stripeSubscription._id,
+      subscriptionId: stripeSubscription.subscriptionId,
+      status: stripeSubscription.status,
+      plan: {
+        id: subscriptionData.items.data[0].price.id,
+        name: subscriptionData.items.data[0].price.nickname || "Default Plan",
+        amount: subscriptionData.items.data[0].price.unit_amount / 100,
+        currency: subscriptionData.items.data[0].price.currency,
+        interval: subscriptionData.items.data[0].price.recurring.interval,
+      },
+      currentPeriod: {
+        start: new Date(subscriptionData.current_period_start * 1000),
+        end: new Date(subscriptionData.current_period_end * 1000),
+      },
+      cancelAtPeriodEnd: subscriptionData.cancel_at_period_end,
+      canceledAt: subscriptionData.canceled_at
+        ? new Date(subscriptionData.canceled_at * 1000)
+        : null,
+      createdAt: stripeSubscription.createdAt,
+      updatedAt: stripeSubscription.updatedAt,
+    };
 
     return res.status(200).json({
       message: "Subscriptions retrieved successfully",
-      data: stripeSubscriptions,
+      data: {
+        subscription: subscriptionData,
+        package: user.package,
+      },
       error: null,
     });
   } catch (error) {
@@ -485,30 +493,6 @@ const removePaymentMethod = async (req, res) => {
 const getCustomerDetails = async (req, res) => {
   try {
     let user = req.user;
-
-    let customer = null;
-    let stripeCustomer = null;
-    if (!user.customerId) {
-      customer = await stripe.customers.create({
-        email: user.email,
-        name: user.firstName + " " + user.lastName,
-        address: user.address,
-        phone: user.phone,
-      });
-
-      stripeCustomer = await stripeCustomerModel.create({
-        customerId: customer.id,
-        customerData: customer,
-        email: user.email,
-        userId: user.id,
-      });
-
-      user.customerId = stripeCustomer._id;
-      await user.save();
-    } else {
-      stripeCustomer = await stripeCustomerModel.findById(user.customerId);
-    }
-
     // Get active subscription to determine next payment date
     const activeSubscription = await stripeSubscriptionModel.findOne({
       userId: user._id,

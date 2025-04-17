@@ -78,10 +78,10 @@ app.use(
   cors({
     credentials: true,
     origin: [
-      "http://localhost:3000/",
-      "http://localhost:3001/",
-      "https://example.com/",
-      "https://example.com/",
+      "http://localhost:3000",
+      "http://localhost:3001",
+      "https://example.com",
+      "https://example.com",
     ],
   })
 );

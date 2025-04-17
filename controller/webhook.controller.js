@@ -114,7 +114,7 @@ const manageSubscriptionRecord = async (subscription) => {
 
     if (stripeSubscription) {
       await stripeSubscriptionModel.findOneAndUpdate(
-        { subscriptionId: subscription.id,  status: "active" },
+        { subscriptionId: subscription.id, status: "active" },
         {
           $set: {
             subscriptionData: subscription,
@@ -297,6 +297,8 @@ const detachCustomerPaymentMethod = async (paymentMethod) => {
 };
 
 const manageInvoiceRecord = async (invoice) => {
+  console.log("invoice : ", invoice);
+
   if (invoice) {
     const customerId = invoice.customer;
 

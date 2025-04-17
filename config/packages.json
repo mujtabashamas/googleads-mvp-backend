@@ -11,8 +11,8 @@
       "Placement Score",
       "Automated Exclusions"
     ],
-    "price_id": "price_REDACTED",
-    "product_id": "prod_REDACTED"
+    "price_id": "free",
+    "product_id": "free"
   },
   {
     "name": "Basic",
@@ -26,8 +26,8 @@
       "Placement Score",
       "Automated Exclusions"
     ],
-    "price_id": "price_REDACTED",
-    "product_id": "prod_REDACTED"
+    "price_id": "free",
+    "product_id": "free"
   },
   {
     "name": "pro",
