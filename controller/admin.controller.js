@@ -77,7 +77,7 @@ const getAnalytics = async (req, res) => {
           plan: priceData
             ? {
                 id: priceData.id,
-                name: priceData.nickname || "Default Plan",
+                name: priceData.product.name || "Default Plan",
                 amount: priceData.unit_amount / 100,
                 currency: priceData.currency,
                 interval: priceData.recurring.interval,
@@ -404,7 +404,7 @@ const getSubscriptions = async (req, res) => {
         },
         plan: price && {
           id: price.id,
-          name: price.nickname || "Default Plan",
+          name: price.product.name || "Default Plan",
           amount: price.unit_amount / 100,
           currency: price.currency,
           interval: price.recurring.interval,

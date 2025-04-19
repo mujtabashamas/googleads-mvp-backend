@@ -20,7 +20,6 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const { handleStripeWebhook } = require("./controller/webhook.controller");
 
-
 const app = express(); // Create the Express app first
 
 // MongoDB Connection Loop
@@ -77,12 +76,7 @@ app.use(passport.session());
 app.use(
   cors({
     credentials: true,
-    origin: [
-      "http://localhost:3000",
-      "http://localhost:3001",
-      "https://example.com",
-      "https://example.com",
-    ],
+    origin: ["http://localhost:3000", "http://localhost:3001"],
   })
 );
 

@@ -13,11 +13,10 @@ const getUserSubscriptions = async (req, res) => {
   try {
     const user = await userModel.findById(req.user._id);
 
-    let stripeSubscription = await stripeSubscriptionModel
-      .findOne({
-        userId: user._id,
-        status: "active", // Filter out incomplete subscriptions
-      });
+    let stripeSubscription = await stripeSubscriptionModel.findOne({
+      userId: user._id,
+      status: "active", // Filter out incomplete subscriptions
+    });
 
     if (!stripeSubscription) {
       return res.status(200).json({
@@ -26,15 +25,17 @@ const getUserSubscriptions = async (req, res) => {
         error: null,
       });
     }
-
     let subscriptionData = stripeSubscription.subscriptionData;
+    console.log(subscriptionData.items.data[0].price.product.name);
+
     subscriptionData = {
       _id: stripeSubscription._id,
       subscriptionId: stripeSubscription.subscriptionId,
       status: stripeSubscription.status,
       plan: {
         id: subscriptionData.items.data[0].price.id,
-        name: subscriptionData.items.data[0].price.nickname || "Default Plan",
+        name:
+          subscriptionData.items.data[0].price.product.name || "Default Plan",
         amount: subscriptionData.items.data[0].price.unit_amount / 100,
         currency: subscriptionData.items.data[0].price.currency,
         interval: subscriptionData.items.data[0].price.recurring.interval,
