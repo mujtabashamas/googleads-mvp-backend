@@ -503,16 +503,9 @@ const getCustomerDetails = async (req, res) => {
     let nextPaymentDate = null;
     let remainingDays = null;
 
-    if (
-      activeSubscription &&
-      activeSubscription.subscriptionData &&
-      activeSubscription.subscriptionData.items &&
-      activeSubscription.subscriptionData.items.data &&
-      activeSubscription.subscriptionData.items.data.length > 0
-    ) {
-      const subscriptionItem =
-        activeSubscription.subscriptionData.items.data[0];
-      const currentPeriodEnd = subscriptionItem.current_period_end;
+    if (activeSubscription) {
+      const subscriptionData = activeSubscription.subscriptionData;
+      const currentPeriodEnd = subscriptionData.current_period_end;
 
       nextPaymentDate = new Date(currentPeriodEnd * 1000);
 
@@ -522,35 +515,34 @@ const getCustomerDetails = async (req, res) => {
     }
 
     // Get last invoices
-    const lastInvoices = await stripeInvoiceModel
-      .find({ userId: user._id })
+    let lastInvoice = await stripeInvoiceModel
+      .findOne({ userId: user._id })
       .sort({ createdAt: -1 })
       .limit(1);
 
-    const formattedInvoices = lastInvoices.map((invoice) => {
-      return {
-        _id: invoice._id,
-        invoiceId: invoice.invoiceId,
-        amountDue: invoice.invoiceData.amount_due,
-        amountPaid: invoice.invoiceData.amount_paid,
-        amountRemaining: invoice.invoiceData.amount_remaining,
-        currency: invoice.invoiceData.currency,
-        status: invoice.invoiceData.status,
-        url: invoice.invoiceData.hosted_invoice_url,
-        pdf: invoice.invoiceData.invoice_pdf,
-        createdAt: invoice.createdAt,
+    if (lastInvoice) {
+      lastInvoice = {
+        _id: lastInvoice._id,
+        invoiceId: lastInvoice.invoiceId,
+        amountDue: lastInvoice.invoiceData.amount_due,
+        amountPaid: lastInvoice.invoiceData.amount_paid,
+        amountRemaining: lastInvoice.invoiceData.amount_remaining,
+        currency: lastInvoice.invoiceData.currency,
+        status: lastInvoice.invoiceData.status,
+        url: lastInvoice.invoiceData.hosted_invoice_url,
+        pdf: lastInvoice.invoiceData.invoice_pdf,
+        createdAt: lastInvoice.createdAt,
       };
-    });
+    }
 
     // Get current payment method
-    const currentPaymentMethod = await stripePaymentMethodModel.findOne({
+    let currentPaymentMethod = await stripePaymentMethodModel.findOne({
       userId: user._id,
       current: true,
     });
 
-    let formattedPaymentMethod = null;
     if (currentPaymentMethod) {
-      formattedPaymentMethod = {
+      currentPaymentMethod = {
         _id: currentPaymentMethod._id,
         paymentMethodId: currentPaymentMethod.paymentMethodId,
         name: currentPaymentMethod.paymentMethodData.name,
@@ -567,8 +559,8 @@ const getCustomerDetails = async (req, res) => {
         user: getUserResponseModal(user),
         nextPaymentDate,
         remainingDays,
-        lastInvoices: formattedInvoices,
-        currentPaymentMethod: formattedPaymentMethod,
+        lastInvoice,
+        currentPaymentMethod,
       },
       message: "Customer details retrieved successfully",
       error: null,
