@@ -139,7 +139,7 @@ const getUsers = async (req, res) => {
     const users = await userModel
       .find({ isAdmin: false })
       .select(
-        "username email firstName lastName phone image address zipcode city country lastLogin isSubscribed isPaymentMethodAdded package createdAt updatedAt"
+        "username email firstName lastName phone image address zipcode city country lastLogin isSubscribed isPaymentMethodAdded isBlocked package createdAt updatedAt"
       );
 
     res.status(200).json({
