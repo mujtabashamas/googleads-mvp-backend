@@ -19,6 +19,7 @@ const getUserResponseModal = (user) => {
     googleAccountIds: user.googleAccountIds || [],
     lastLogin: user.lastLogin || null,
     isBlocked: user.isBlocked || false,
+    isAdmin: user.isAdmin || false
   }
 }
 
