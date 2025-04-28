@@ -25,7 +25,15 @@ router.get("/me", authorize, checkToken);
 router.post("/change-password", authorize, changePassword);
 
 router.get("/google", (req, res, next) => {
-  const userId = req.query.userId || "defaultUserId"; // Get userId from query or use default
+  const userId = req.query.userId;
+  // return error
+  if (!userId || userId === "") {
+    return res.status(400).json({
+      data: false,
+      message: "User ID is required",
+      error: "Missing userId",
+    });
+  }
   passport.authenticate("google", {
     scope: [
       "email",
