@@ -8,6 +8,7 @@ const {
   getResetCode,
   resetPassword,
   changePassword,
+  getAccounts,
 } = require("../controller/user.controller");
 const { authorize } = require("../middlewares/authorization");
 
@@ -72,5 +73,7 @@ router.get(
     }
   }
 );
+
+router.get("/accounts", authorize, getAccounts);
 
 module.exports = router;

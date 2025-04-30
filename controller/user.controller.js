@@ -2,6 +2,7 @@ const User = require("../models/user.model");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const CONFIG = require("../config");
+const GoogleAccount = require("../models/googleAccount.model");
 const { getUserResponseModal } = require("../utils/types");
 
 // Register a new user
@@ -336,6 +337,24 @@ const changePassword = async (req, res) => {
   }
 };
 
+const getAccounts = async (req, res) => {
+  try {
+    const accounts = await GoogleAccount.find({ userId: req.user.id });
+    return res.status(200).json({
+      message: "Accounts fetched successfully",
+      data: accounts,
+      error: null,
+    });
+  } catch (err) {
+    console.error(err);
+    return res.status(500).json({
+      message: "Server error",
+      data: null,
+      error: err.message,
+    });
+  }
+};
+
 module.exports = {
   registerUser,
   loginUser,
@@ -344,4 +363,5 @@ module.exports = {
   getResetCode,
   resetPassword,
   changePassword,
+  getAccounts,
 };

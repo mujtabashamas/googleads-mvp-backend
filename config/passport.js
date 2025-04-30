@@ -26,11 +26,6 @@ passport.use(new GoogleStrategy({
     if (!accessToken || !googleProfile || !userId) {
       return done(null, false);
     }
-
-    console.log(userId);
-    console.log(accessToken);
-    console.log(refreshToken);
-
     const user = await userModel.findById(userId);
     if (!user) {
       return done(null, false);

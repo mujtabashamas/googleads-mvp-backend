@@ -17,8 +17,6 @@ const jwtStrategy = new JwtStrategy(jwtOptions, async (jwtPayload, done) => {
   console.log(jwtPayload)
   try {
     const user = await User.findById(jwtPayload.id)
-    console.log("user")
-    console.log(user)
     if (user) {
       return done(null, user)
     } else {
