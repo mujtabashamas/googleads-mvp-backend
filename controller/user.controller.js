@@ -32,7 +32,7 @@ const registerUser = async (req, res) => {
     );
 
     res.cookie("auth_token", token, {
-      // domain: "example.com",
+      domain: CONFIG.NODE_ENV === "development" ? "localhost" : "example.com",
       httpOnly: true,
       secure: true,
       sameSite: "lax",
@@ -85,7 +85,7 @@ const loginUser = async (req, res) => {
     await user.save();
 
     res.cookie("auth_token", token, {
-      // domain: "example.com",
+      domain: CONFIG.NODE_ENV === "development" ? "localhost" : "example.com",
       httpOnly: true,
       secure: true,
       sameSite: "lax",
