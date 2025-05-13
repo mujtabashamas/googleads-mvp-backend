@@ -2,6 +2,7 @@ const dotenv = require("dotenv");
 
 dotenv.config();
 
+const NODE_ENV = process.env.NODE_ENV;
 const MONGO_URI = process.env.MONGO_URI;
 const JWT_SECRET = process.env.JWT_SECRET;
 const JWT_EXPIRATION = process.env.JWT_EXPIRATION;
@@ -24,6 +25,7 @@ const YOUTUBE_API_KEY = process.env.YOUTUBE_API_KEY;
 const YOUTUBE_API = process.env.YOUTUBE_API;
 
 module.exports = {
+  NODE_ENV,
   MONGO_URI,
   JWT_SECRET,
   JWT_EXPIRATION,

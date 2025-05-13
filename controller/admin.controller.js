@@ -68,30 +68,30 @@ const getAnalytics = async (req, res) => {
           status: subscription.status,
           user: subscription.userId
             ? {
-                _id: subscription.userId._id,
-                username: subscription.userId.username,
-                email: subscription.userId.email,
-                name: `${subscription.userId.firstName} ${subscription.userId.lastName}`.trim(),
-              }
+              _id: subscription.userId._id,
+              username: subscription.userId.username,
+              email: subscription.userId.email,
+              name: `${subscription.userId.firstName} ${subscription.userId.lastName}`.trim(),
+            }
             : null,
           plan: priceData
             ? {
-                id: priceData.id,
-                name: priceData.product.name || "Default Plan",
-                amount: priceData.unit_amount / 100,
-                currency: priceData.currency,
-                interval: priceData.recurring.interval,
-              }
+              id: priceData.id,
+              name: priceData.product.name || "Default Plan",
+              amount: priceData.unit_amount / 100,
+              currency: priceData.currency,
+              interval: priceData.recurring.interval,
+            }
             : null,
           currentPeriod: subscriptionData
             ? {
-                start: subscriptionData.current_period_start
-                  ? new Date(subscriptionData.current_period_start * 1000)
-                  : null,
-                end: subscriptionData.current_period_end
-                  ? new Date(subscriptionData.current_period_end * 1000)
-                  : null,
-              }
+              start: subscriptionData.current_period_start
+                ? new Date(subscriptionData.current_period_start * 1000)
+                : null,
+              end: subscriptionData.current_period_end
+                ? new Date(subscriptionData.current_period_end * 1000)
+                : null,
+            }
             : null,
           cancelAtPeriodEnd: subscriptionData?.cancel_at_period_end || false,
           canceledAt: subscriptionData?.canceled_at
@@ -487,6 +487,9 @@ const getInvoices = async (req, res) => {
           name: `${invoice.userId.firstName} ${invoice.userId.lastName}`.trim(),
         },
         amount: data?.amount_paid ? data.amount_paid / 100 : 0,
+        amountDue: data?.amount_due ? data.amount_due / 100 : 0,
+        billingReason: data?.billing_reason || null,
+        created: data?.created,
         currency: data?.currency || "usd",
         paymentStatus: data?.status || "unknown",
         paid: data?.paid || false,
