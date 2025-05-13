@@ -21,19 +21,25 @@ const fetchCampaigns = async (customerId, accessToken) => {
     WHERE campaign.status = 'ENABLED'
     LIMIT 50
   `;
+  try {
+    const response = await apiClient.post(
+      `customers/${customerId}/googleAds:searchStream`,
+      { query },
+      {
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          "login-customer-id": 1000000000,
+        },
+      }
+    );
 
-  const response = await apiClient.post(
-    `customers/${customerId}/googleAds:searchStream`,
-    { query },
-    {
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-        "login-customer-id": customerId,
-      },
-    }
-  );
+    console.log("response", response.data);
 
-  return response.data;
+    return response.data;
+  } catch (error) {
+    console.error(error.response.data[0].error.details[0].errors);
+    throw error;
+  }
 };
 
 module.exports = { fetchCampaigns };

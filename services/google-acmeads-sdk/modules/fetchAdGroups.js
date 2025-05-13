@@ -29,7 +29,7 @@ const fetchAdGroups = async (customerId, accessToken) => {
     {
       headers: {
         Authorization: `Bearer ${accessToken}`,
-        "login-customer-id": customerId,
+        "login-customer-id": 1000000000,
       },
     }
   );

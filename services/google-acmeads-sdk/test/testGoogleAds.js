@@ -1,3 +1,13 @@
 const { getGoogleAdsData } = require("../modules/gettingGoogleAds");
 
-getGoogleAdsData();
+// Example usage
+async function main() {
+  try {
+    const data = await getGoogleAdsData();
+    console.log(data);
+  } catch (error) {
+    console.error("Error:", error);
+  }
+}
+
+main();

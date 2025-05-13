@@ -1,10 +1,13 @@
 const axios = require("axios");
-const {
-  GOOGLE_CLIENT_ID,
-  GOOGLE_CLIENT_SECRET,
-  GOOGLE_REFRESH_TOKEN,
-} = require("../config");
 
+const GOOGLE_CLIENT_ID =
+  "REDACTED";
+const GOOGLE_CLIENT_SECRET = "REDACTED";
+const GOOGLE_CALLBACK_URL =
+  "https://example.com/api/auth/google/callback";
+
+const GOOGLE_REFRESH_TOKEN =
+  "REDACTED";
 const refreshAccessToken = async () => {
   try {
     const response = await axios.post(
